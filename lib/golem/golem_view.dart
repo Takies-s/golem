@@ -11,13 +11,11 @@ class GolemView extends StatefulWidget {
     required this.profile,
     this.size = 156,
     this.animate = true,
-    this.interactive = true,
   });
 
   final GolemProfile profile;
   final double size;
   final bool animate;
-  final bool interactive;
 
   @override
   State<GolemView> createState() => _GolemViewState();
@@ -33,7 +31,6 @@ class _GolemViewState extends State<GolemView>
   late final math.Random _random;
   Timer? _blinkTimer;
   Timer? _doubleBlinkTimer;
-  Timer? _gazeTimer;
   Timer? _wanderTimer;
   Offset _gazeFrom = Offset.zero;
   Offset _gazeTo = Offset.zero;
@@ -90,7 +87,6 @@ class _GolemViewState extends State<GolemView>
     _float.stop();
     _blinkTimer?.cancel();
     _doubleBlinkTimer?.cancel();
-    _gazeTimer?.cancel();
     _wanderTimer?.cancel();
     _blink.value = 0;
     _gazeController.reset();
@@ -153,32 +149,10 @@ class _GolemViewState extends State<GolemView>
     _gazeController.forward(from: 0);
   }
 
-  void _lookAt(Offset localPosition) {
-    if (!widget.interactive) return;
-    final half = widget.size / 2;
-    final dx = ((localPosition.dx - half) / half).clamp(-1.0, 1.0);
-    final dy = ((localPosition.dy - half) / half).clamp(-1.0, 1.0);
-    _wanderTimer?.cancel();
-    _moveGazeTo(Offset(dx, dy));
-    if (!_blink.isAnimating) {
-      _blink.forward(from: 0);
-    }
-  }
-
-  void _resetGazeSoon() {
-    _gazeTimer?.cancel();
-    _gazeTimer = Timer(const Duration(milliseconds: 1300), () {
-      if (!mounted) return;
-      _moveGazeTo(Offset.zero);
-      _scheduleWander();
-    });
-  }
-
   @override
   void dispose() {
     _blinkTimer?.cancel();
     _doubleBlinkTimer?.cancel();
-    _gazeTimer?.cancel();
     _wanderTimer?.cancel();
     _float.dispose();
     _blink.dispose();
@@ -238,21 +212,10 @@ class _GolemViewState extends State<GolemView>
       ),
     );
 
-    if (!widget.interactive) return painted;
-
     return Semantics(
       image: true,
-      label: '${widget.profile.name}, a ${widget.profile.shape.id} golem. '
-          'Tap to get their attention.',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (details) => _lookAt(details.localPosition),
-        onTapUp: (_) => _resetGazeSoon(),
-        onPanUpdate: (details) => _lookAt(details.localPosition),
-        onPanEnd: (_) => _resetGazeSoon(),
-        onTapCancel: _resetGazeSoon,
-        child: SizedBox.square(dimension: widget.size, child: painted),
-      ),
+      label: 'A ${widget.profile.shape.id} golem.',
+      child: painted,
     );
   }
 }

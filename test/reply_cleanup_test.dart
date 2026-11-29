@@ -24,4 +24,42 @@ void main() {
     const reply = 'Use a 2048-token context and cap replies at 512 tokens.';
     expect(sanitizeReply(reply), reply);
   });
+
+  test('drops a reply that only repeats the instructions', () {
+    final raw = [
+      'Hello, how can I help?',
+      'No name, no greeting, no name.',
+      'Just a golem.',
+      'No emojis, no facts.',
+      'Keep it short.',
+    ].join('\n');
+
+    expect(sanitizeReply(raw), '');
+    expect(looksLikePromptEcho(raw), isTrue);
+  });
+
+  test('drops the rules but keeps the answer after them', () {
+    final raw = [
+      'No name, no facts. Just a golem. Keep it short.',
+      'The capital of France is Paris.',
+    ].join('\n');
+
+    expect(sanitizeReply(raw), 'The capital of France is Paris.');
+  });
+
+  test('collapses repeated answer lines', () {
+    final raw = [
+      'The sky looks blue.',
+      'The sky looks blue.',
+      'The sky looks blue.',
+    ].join('\n');
+
+    expect(sanitizeReply(raw), 'The sky looks blue.');
+  });
+
+  test('does not mistake a real sentence for an instruction', () {
+    const reply = 'There are no facts that support that claim.';
+    expect(sanitizeReply(reply), reply);
+    expect(looksLikePromptEcho(reply), isFalse);
+  });
 }

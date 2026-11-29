@@ -28,89 +28,104 @@ abstract final class GolemShapes {
     final sizeJitter = 0.94 + random.nextDouble() * 0.12;
 
     return switch (shape) {
-      GolemShape.dot => GolemEyes(
+      GolemShape.ball => GolemEyes(
         left: Offset(-0.205 * jitter, -0.015),
         right: Offset(0.205 * jitter, -0.015),
-        radius: 0.118 * sizeJitter,
+        radius: 0.122 * sizeJitter,
       ),
-      GolemShape.pebble => GolemEyes(
-        left: Offset(-0.215 * jitter, -0.005),
-        right: Offset(0.215 * jitter, -0.005),
-        radius: 0.118 * sizeJitter,
+      GolemShape.square => GolemEyes(
+        left: Offset(-0.205 * jitter, -0.015),
+        right: Offset(0.205 * jitter, -0.015),
+        radius: 0.116 * sizeJitter,
       ),
-      GolemShape.cloud => GolemEyes(
-        left: Offset(-0.195 * jitter, -0.035),
-        right: Offset(0.195 * jitter, -0.035),
-        radius: 0.108 * sizeJitter,
+      GolemShape.star => GolemEyes(
+        left: Offset(-0.18 * jitter, 0.0),
+        right: Offset(0.18 * jitter, 0.0),
+        radius: 0.102 * sizeJitter,
       ),
-      GolemShape.bloom => GolemEyes(
-        left: Offset(-0.195 * jitter, 0.0),
-        right: Offset(0.195 * jitter, 0.0),
-        radius: 0.108 * sizeJitter,
+      GolemShape.splat => GolemEyes(
+        left: Offset(-0.2 * jitter, -0.02),
+        right: Offset(0.2 * jitter, -0.02),
+        radius: 0.116 * sizeJitter,
       ),
-      GolemShape.bean => GolemEyes(
-        left: Offset(-0.205 * jitter, 0.0),
-        right: Offset(0.205 * jitter, 0.0),
-        radius: 0.108 * sizeJitter,
+      GolemShape.triangle => GolemEyes(
+        left: Offset(-0.165 * jitter, 0.035),
+        right: Offset(0.165 * jitter, 0.035),
+        radius: 0.1 * sizeJitter,
       ),
-      GolemShape.egg => GolemEyes(
-        left: Offset(-0.19 * jitter, -0.02),
-        right: Offset(0.19 * jitter, -0.02),
-        radius: 0.112 * sizeJitter,
-      ),
-      GolemShape.pear => GolemEyes(
-        left: Offset(-0.195 * jitter, -0.16),
-        right: Offset(0.195 * jitter, -0.16),
-        radius: 0.112 * sizeJitter,
-      ),
-      GolemShape.heart => GolemEyes(
-        left: Offset(-0.205 * jitter, 0.02),
-        right: Offset(0.205 * jitter, 0.02),
-        radius: 0.104 * sizeJitter,
-      ),
-      GolemShape.frog => GolemEyes(
-        left: const Offset(-0.40, -0.55),
-        right: const Offset(0.40, -0.55),
-        radius: 0.158 * sizeJitter,
-      ),
+    };
+  }
+
+  /// A filled eye path in body units, centred on the origin.
+  static Path eyePath(GolemEyeShape shape, double radius) {
+    return switch (shape) {
+      GolemEyeShape.capsule => Path()
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: radius * 1.18,
+              height: radius * 2.15,
+            ),
+            Radius.circular(radius * 0.59),
+          ),
+        ),
+      GolemEyeShape.square => Path()
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: radius * 1.72,
+              height: radius * 1.72,
+            ),
+            Radius.circular(radius * 0.2),
+          ),
+        ),
+      GolemEyeShape.rectangle => Path()
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: radius * 2.55,
+              height: radius * 1.1,
+            ),
+            Radius.circular(radius * 0.24),
+          ),
+        ),
     };
   }
 
   static Path _buildPath(GolemShape shape) {
     return switch (shape) {
-      GolemShape.dot => _blob(
+      GolemShape.ball => _blob(
         (theta) => 1 + 0.012 * math.cos(3 * theta + 0.5),
-        sy: 0.96,
+        sy: 0.97,
       ),
-      GolemShape.pebble => _blob(
+      GolemShape.square => _roundedPolygon(
+        4,
+        radius: 1.14,
+        corner: 0.26,
+        rotation: math.pi / 4,
+      ),
+      GolemShape.star => _star(
+        outer: 1.12,
+        inner: 0.52,
+        corner: 0.07,
+      ),
+      GolemShape.splat => _blob(
         (theta) =>
             1 +
-            0.035 * math.cos(2 * theta + 1.2) +
-            0.018 * math.cos(3 * theta + 2.4),
+            0.10 * math.cos(5 * theta + 0.8) +
+            0.055 * math.cos(3 * theta + 2.2) +
+            0.028 * math.cos(7 * theta + 4.0),
         sy: 0.94,
-        rotation: -0.12,
       ),
-      GolemShape.cloud => _blob(
-        (theta) =>
-            1 +
-            0.075 * math.cos(5 * theta + 0.6) +
-            0.035 * math.cos(3 * theta + 2.0),
-        sy: 0.90,
+      GolemShape.triangle => _roundedPolygon(
+        3,
+        radius: 1.12,
+        corner: 0.24,
+        rotation: -math.pi / 2,
       ),
-      GolemShape.bloom => _blob(
-        (theta) => 1 + 0.075 * math.cos(5 * theta + 0.3),
-        sy: 1.0,
-      ),
-      GolemShape.bean => _blob(
-        (theta) =>
-            1 + 0.07 * math.cos(theta + 0.8) + 0.025 * math.cos(3 * theta),
-        sy: 0.88,
-        rotation: 0.5,
-      ),
-      GolemShape.egg => _egg(),
-      GolemShape.pear => _pear(),
-      GolemShape.heart => _heart(),
-      GolemShape.frog => _frog(),
     };
   }
 
@@ -149,59 +164,61 @@ abstract final class GolemShapes {
     return path;
   }
 
-  static Path _egg() {
-    return Path()
-      ..moveTo(0, -1)
-      ..cubicTo(0.42, -1, 0.78, -0.62, 0.78, -0.08)
-      ..cubicTo(0.78, 0.56, 0.44, 1, 0, 1)
-      ..cubicTo(-0.44, 1, -0.78, 0.56, -0.78, -0.08)
-      ..cubicTo(-0.78, -0.62, -0.42, -1, 0, -1)
-      ..close();
+  static Path _roundedPolygon(
+    int sides, {
+    required double radius,
+    required double corner,
+    double rotation = 0,
+  }) {
+    final points = <Offset>[];
+    for (var i = 0; i < sides; i++) {
+      final angle = rotation + 2 * math.pi * i / sides;
+      points.add(
+        Offset(math.cos(angle) * radius, math.sin(angle) * radius),
+      );
+    }
+    return _roundCorners(points, corner);
   }
 
-  static Path _pear() {
-    return Path()
-      ..moveTo(0, -1)
-      ..cubicTo(0.22, -1, 0.4, -0.72, 0.52, -0.38)
-      ..cubicTo(0.68, 0.04, 0.98, 0.44, 0.88, 0.7)
-      ..cubicTo(0.76, 0.98, 0.36, 1, 0, 1)
-      ..cubicTo(-0.36, 1, -0.76, 0.98, -0.88, 0.7)
-      ..cubicTo(-0.98, 0.44, -0.68, 0.04, -0.52, -0.38)
-      ..cubicTo(-0.4, -0.72, -0.22, -1, 0, -1)
-      ..close();
+  static Path _star({
+    int points = 5,
+    required double outer,
+    required double inner,
+    required double corner,
+  }) {
+    final vertices = <Offset>[];
+    for (var i = 0; i < points * 2; i++) {
+      final angle = -math.pi / 2 + math.pi * i / points;
+      final r = i.isEven ? outer : inner;
+      vertices.add(Offset(math.cos(angle) * r, math.sin(angle) * r));
+    }
+    return _roundCorners(vertices, corner);
   }
 
-  static Path _heart() {
-    return Path()
-      ..moveTo(0, 0.96)
-      ..cubicTo(-0.18, 0.82, -0.58, 0.56, -0.8, 0.28)
-      ..cubicTo(-1.02, 0.0, -1.0, -0.5, -0.65, -0.72)
-      ..cubicTo(-0.36, -0.9, -0.06, -0.78, 0, -0.58)
-      ..cubicTo(0.06, -0.78, 0.36, -0.9, 0.65, -0.72)
-      ..cubicTo(1.0, -0.5, 1.02, 0.0, 0.8, 0.28)
-      ..cubicTo(0.58, 0.56, 0.18, 0.82, 0, 0.96)
-      ..close();
-  }
-
-  static Path _frog() {
-    final body = Path()
-      ..addOval(
-        Rect.fromCenter(
-          center: const Offset(0, 0.25),
-          width: 2.0,
-          height: 1.4,
-        ),
-      );
-    final left = Path()
-      ..addOval(
-        Rect.fromCircle(center: const Offset(-0.4, -0.55), radius: 0.42),
-      );
-    final right = Path()
-      ..addOval(
-        Rect.fromCircle(center: const Offset(0.4, -0.55), radius: 0.42),
-      );
-    final merged = Path.combine(PathOperation.union, body, left);
-    return Path.combine(PathOperation.union, merged, right);
+  static Path _roundCorners(List<Offset> points, double radius) {
+    final path = Path();
+    final n = points.length;
+    for (var i = 0; i < n; i++) {
+      final prev = points[(i - 1 + n) % n];
+      final curr = points[i];
+      final next = points[(i + 1) % n];
+      final toPrev = prev - curr;
+      final toNext = next - curr;
+      final lenPrev = toPrev.distance;
+      final lenNext = toNext.distance;
+      if (lenPrev == 0 || lenNext == 0) continue;
+      final r = math.min(radius, math.min(lenPrev, lenNext) * 0.45);
+      final start = curr + toPrev / lenPrev * r;
+      final end = curr + toNext / lenNext * r;
+      if (i == 0) {
+        path.moveTo(start.dx, start.dy);
+      } else {
+        path.lineTo(start.dx, start.dy);
+      }
+      path.quadraticBezierTo(curr.dx, curr.dy, end.dx, end.dy);
+    }
+    path.close();
+    return path;
   }
 }
 
@@ -210,9 +227,15 @@ class GolemPainter extends CustomPainter {
     required this.profile,
     required this.gaze,
     required this.blink,
+    this.glowColor,
   });
 
   final GolemProfile profile;
+
+  /// Soft halo painted beneath the body. Keeps the golem from looking like a
+  /// flat sticker when it drifts. Defaults to a restrained violet that suits
+  /// the Lumo-inspired accent; pass `null` to draw no glow.
+  final Color? glowColor;
 
   /// Normalised [-1, 1] eye direction.
   final Offset gaze;
@@ -229,43 +252,51 @@ class GolemPainter extends CustomPainter {
     final unit = size.shortestSide * 0.405;
     final center = Offset(size.width / 2, size.height / 2);
     final path = GolemShapes.path(profile.shape);
-    final eyeColor = profile.eyeColor;
+    final colors = profile.bodyColors;
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(tilt);
     canvas.scale(unit * squashX, unit * squashY);
 
-    final hsl = HSLColor.fromColor(profile.color);
-    final light = hsl
-        .withLightness((hsl.lightness + 0.105).clamp(0.0, 1.0))
-        .toColor();
-    final dark = hsl
-        .withLightness((hsl.lightness - 0.075).clamp(0.0, 1.0))
-        .toColor();
-    final shader = RadialGradient(
-      center: const Alignment(-0.28, -0.38),
-      radius: 1.15,
-      colors: <Color>[light, profile.color, dark],
+    final glow = glowColor ?? const Color(0x80A78BFA);
+    canvas.drawCircle(
+      Offset.zero,
+      unit * 1.2,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, 0),
+          radius: 1.2,
+          colors: <Color>[
+            glow.withValues(alpha: 0.14),
+            glow.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: unit * 1.2)),
+    );
+
+    final bodyShader = LinearGradient(
+      begin: const Alignment(-0.8, -0.9),
+      end: const Alignment(0.85, 0.95),
+      colors: colors,
       stops: const <double>[0.0, 0.52, 1.0],
     ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.35));
 
-    canvas.drawPath(path, Paint()..shader = shader);
+    canvas.drawPath(path, Paint()..shader = bodyShader);
 
-    // A hairline rim keeps near-white and near-black bodies readable against
-    // the matching background without turning them into outlined shapes.
+    // A hairline rim keeps light and dark bodies readable against the
+    // matching background without turning them into outlined shapes.
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25 / unit
-        ..color = eyeColor.withValues(alpha: 0.10),
+        ..strokeWidth = 1.1 / unit
+        ..color = profile.eyeColor.withValues(alpha: 0.12),
     );
 
     final eyes = GolemShapes.eyes(profile.shape, profile.seed);
+    final eyePath = GolemShapes.eyePath(profile.eyeShape, eyes.radius);
     final eyePaint = Paint()
-      ..color = eyeColor
-      ..style = PaintingStyle.fill
+      ..color = profile.eyeColor
       ..isAntiAlias = true;
     final blinkScale = (1 - blink * 0.92).clamp(0.05, 1.0);
     final gazeOffset = Offset(gaze.dx * 0.075, gaze.dy * 0.06);
@@ -274,7 +305,7 @@ class GolemPainter extends CustomPainter {
       canvas.save();
       canvas.translate(eye.dx + gazeOffset.dx, eye.dy + gazeOffset.dy);
       canvas.scale(1, blinkScale);
-      canvas.drawCircle(Offset.zero, eyes.radius, eyePaint);
+      canvas.drawPath(eyePath, eyePaint);
       canvas.restore();
     }
 
@@ -287,6 +318,7 @@ class GolemPainter extends CustomPainter {
         oldDelegate.profile.shape != profile.shape ||
         oldDelegate.profile.color != profile.color ||
         oldDelegate.gaze != gaze ||
-        oldDelegate.blink != blink;
+        oldDelegate.blink != blink ||
+        oldDelegate.glowColor != glowColor;
   }
 }

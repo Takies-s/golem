@@ -126,6 +126,23 @@ class ModelController extends ChangeNotifier {
     return engineChat;
   }
 
+  /// Drops the cached conversation and rebuilds it from [history]. Used for a
+  /// clean retry when the model repeats its instructions instead of answering.
+  Future<InferenceChat> resetChat(
+    Chat chat,
+    List<ChatMessage> history,
+  ) async {
+    final existing = _chats.remove(chat.id);
+    if (existing != null) {
+      try {
+        await existing.close();
+      } catch (_) {
+        // A stopped chat can already be closed.
+      }
+    }
+    return chatFor(chat, history);
+  }
+
   Future<String> stream(
     InferenceChat chat,
     String prompt,

@@ -1,5 +1,5 @@
-/// Small on-device model output sometimes drifts into greetings and emoji even
-/// when the system prompt forbids them. We clean that before showing a reply so
+/// Small on-device model output sometimes drifts into greetings, emoji, or a
+/// paraphrase of its own instructions. We clean that before showing a reply so
 /// the character stays quiet and useful.
 final RegExp _emojiPattern = RegExp(
   r'(?:[\u{1F000}-\u{1FAFF}]|[\u{2600}-\u{27BF}]|[\u{2190}-\u{21FF}]|'
@@ -15,14 +15,64 @@ final List<RegExp> _introPatterns = <RegExp>[
   // ignore: prefer_single_quotes
   RegExp(r"^\s*i am\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b", caseSensitive: false),
   RegExp(r"^\s*i'?m\s+a\s+small\s+golem\b", caseSensitive: false),
-  RegExp(r'how can i help you today', caseSensitive: false),
+  RegExp(r'\bhow\s+can\s+i\s+help\b', caseSensitive: false),
   RegExp(r'^\s*as an ai\b', caseSensitive: false),
   RegExp(r"^\s*i'?m a language model\b", caseSensitive: false),
 ];
 
+/// Lines that are almost certainly the model repeating its instructions.
+final List<RegExp> _strongEchoPatterns = <RegExp>[
+  RegExp(r'^\s*no\s+name\b', caseSensitive: false),
+  RegExp(r'^\s*no\s+greeting\b', caseSensitive: false),
+  RegExp(r'^\s*no\s+emojis?\b', caseSensitive: false),
+  RegExp(r'^\s*no\s+self[- ]description\b', caseSensitive: false),
+  RegExp(r'\bjust\s+a\s+golem\b', caseSensitive: false),
+  RegExp(r'\bkeep\s+it\s+short\b', caseSensitive: false),
+  RegExp(r'^\s*never\s+(greet|introduce|use\s+emoji)\b', caseSensitive: false),
+  RegExp(r'^\s*answer\s+the\s+user\b', caseSensitive: false),
+];
+
+final List<RegExp> _weakEchoPatterns = <RegExp>[
+  RegExp(r'\bno\s+facts?\b', caseSensitive: false),
+  RegExp(r'\bno\s+name\b', caseSensitive: false),
+  RegExp(r'\bno\s+greeting\b', caseSensitive: false),
+  RegExp(r'\bno\s+emojis?\b', caseSensitive: false),
+];
+
+bool _isEchoLine(String line) {
+  final collapsed = line.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (collapsed.isEmpty) return false;
+  final strong = _strongEchoPatterns.where((p) => p.hasMatch(collapsed)).length;
+  final weak = _weakEchoPatterns.where((p) => p.hasMatch(collapsed)).length;
+  final words = collapsed.split(' ').length;
+  if (strong > 0 && words <= 18) return true;
+  if (strong + weak >= 2) return true;
+  if (weak > 0 && words <= 4) return true;
+  return false;
+}
+
+/// True when a whole reply is a rule paraphrase rather than an answer.
+bool looksLikePromptEcho(String text) {
+  final collapsed = text.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (collapsed.isEmpty) return false;
+  final strong = _strongEchoPatterns.where((p) => p.hasMatch(collapsed)).length;
+  final weak = _weakEchoPatterns.where((p) => p.hasMatch(collapsed)).length;
+  final words = collapsed.split(' ').length;
+  return strong + weak >= 2 || (strong > 0 && words <= 24);
+}
+
+String _lineKey(String line) {
+  return line
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 String sanitizeReply(String text) {
   final withoutEmoji = text.replaceAll(_emojiPattern, '');
   final kept = <String>[];
+  final seen = <String>{};
   for (final line in withoutEmoji.split('\n')) {
     final trimmed = line.trim();
     if (trimmed.isEmpty) {
@@ -32,7 +82,14 @@ String sanitizeReply(String text) {
     if (_introPatterns.any((pattern) => pattern.hasMatch(trimmed))) {
       continue;
     }
+    if (_isEchoLine(trimmed)) continue;
+    final key = _lineKey(trimmed);
+    final words = key.isEmpty ? 0 : key.split(' ').length;
+    if (words >= 4 && !seen.add(key)) continue;
     kept.add(line.trimRight());
+  }
+  while (kept.isNotEmpty && kept.last.isEmpty) {
+    kept.removeLast();
   }
   return kept.join('\n').trim();
 }

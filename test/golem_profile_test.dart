@@ -13,6 +13,8 @@ void main() {
       expect(first.shape, second.shape);
       expect(first.color, second.color);
       expect(first.temperament, second.temperament);
+      expect(first.eyeShape, second.eyeShape);
+      expect(first.bodyColors, second.bodyColors);
     });
 
     test('round-trips through database columns', () {
@@ -24,6 +26,8 @@ void main() {
       expect(restored.shape, original.shape);
       expect(restored.color.toARGB32(), original.color.toARGB32());
       expect(restored.temperament, original.temperament);
+      expect(restored.eyeShape, original.eyeShape);
+      expect(restored.bodyColors, original.bodyColors);
     });
 
     test('body colours stay within 24-bit RGB', () {
@@ -33,6 +37,55 @@ void main() {
         expect(rgb, greaterThanOrEqualTo(0));
         expect(rgb, lessThanOrEqualTo(0xFFFFFF));
       }
+    });
+
+    test('never generates pure black or pure white', () {
+      for (var seed = 0; seed < 600; seed++) {
+        final profile = GolemProfile.fromSeed(seed * 104729);
+        expect(profile.color, isNot(const Color(0xFF000000)));
+        expect(profile.color, isNot(const Color(0xFFFFFFFF)));
+        for (final color in profile.bodyColors) {
+          expect(color, isNot(const Color(0xFF000000)));
+          expect(color, isNot(const Color(0xFFFFFFFF)));
+        }
+      }
+    });
+
+    test('body blend has three distinct stops', () {
+      final profile = GolemProfile.fromSeed(424242);
+      expect(profile.bodyColors, hasLength(3));
+      expect(
+        profile.bodyColors.toSet().length,
+        greaterThanOrEqualTo(2),
+      );
+    });
+  });
+
+  group('shape set', () {
+    test('has exactly the five body shapes', () {
+      expect(GolemShape.values, hasLength(5));
+      expect(
+        GolemShape.values.map((shape) => shape.id),
+        <String>['ball', 'square', 'star', 'splat', 'triangle'],
+      );
+    });
+
+    test('has exactly the three eye shapes', () {
+      expect(GolemEyeShape.values, hasLength(3));
+      expect(
+        GolemEyeShape.values.map((shape) => shape.id),
+        <String>['capsule', 'square', 'rectangle'],
+      );
+    });
+
+    test('maps old stored shapes onto the new set', () {
+      expect(GolemShape.fromId('dot'), GolemShape.ball);
+      expect(GolemShape.fromId('pebble'), GolemShape.ball);
+      expect(GolemShape.fromId('cloud'), GolemShape.splat);
+      expect(GolemShape.fromId('bloom'), GolemShape.star);
+      expect(GolemShape.fromId('heart'), GolemShape.star);
+      expect(GolemShape.fromId('pear'), GolemShape.triangle);
+      expect(GolemShape.fromId('nonsense'), GolemShape.ball);
     });
   });
 

@@ -140,13 +140,6 @@ class _TopBar extends StatelessWidget {
             onTap: () => Scaffold.of(context).openDrawer(),
           ),
           const SizedBox(width: 4),
-          GolemView(
-            profile: app.golem,
-            size: 30,
-            animate: false,
-            interactive: false,
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +152,7 @@ class _TopBar extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  warming ? 'Waking up…' : app.golem.name,
+                  warming ? 'Waking up…' : 'On this phone',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GolemType.small.copyWith(color: palette.faint),
@@ -239,14 +232,11 @@ class _EmptyState extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          if (!hidden)
-            GolemView(
-              profile: app.golem,
-              size: 130,
-              animate: animate,
-            )
-          else
-            const SizedBox(height: 130),
+          GolemView(
+            profile: app.golem,
+            size: 130,
+            animate: animate,
+          ),
           const SizedBox(height: 6),
         ],
       ),
@@ -348,39 +338,33 @@ class _Conversation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        if (sending)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: GolemView(
-              profile: profile,
-              size: 88,
-              animate: animate,
-              interactive: false,
-            ),
-          ),
-        Expanded(
-          child: ListView.builder(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            itemCount: messages.length,
-            itemBuilder: (context, index) {
-              final message = messages[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: message.isUser
-                    ? _UserMessage(text: message.content)
-                    : _AssistantMessage(
-                        profile: profile,
-                        text: message.content,
-                        streaming: sending && index == messages.length - 1,
-                      ),
-              );
-            },
-          ),
-        ),
-      ],
+    var lastAssistantIndex = -1;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].isAssistant) {
+        lastAssistantIndex = i;
+        break;
+      }
+    }
+
+    return ListView.builder(
+      controller: controller,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      itemCount: messages.length,
+      itemBuilder: (context, index) {
+        final message = messages[index];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: message.isUser
+              ? _UserMessage(text: message.content)
+              : _AssistantMessage(
+                  profile: profile,
+                  text: message.content,
+                  streaming: sending && index == messages.length - 1,
+                  showGolem: index == lastAssistantIndex,
+                  animate: animate,
+                ),
+        );
+      },
     );
   }
 }
@@ -420,41 +404,39 @@ class _AssistantMessage extends StatelessWidget {
     required this.profile,
     required this.text,
     required this.streaming,
+    required this.showGolem,
+    required this.animate,
   });
 
   final GolemProfile profile;
   final String text;
   final bool streaming;
+  final bool showGolem;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
     final palette = GolemPalette.of(context);
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        GolemView(
-          profile: profile,
-          size: 30,
-          animate: false,
-          interactive: false,
-        ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SelectableText(
-                text,
-                style: GolemType.body.copyWith(color: palette.fg, fontSize: 15.5),
-              ),
-              if (streaming && text.isEmpty) ...<Widget>[
-                const SizedBox(height: 5),
-                GolemDots(color: palette.accent),
-              ],
-            ],
+        if (showGolem) ...<Widget>[
+          GolemView(
+            profile: profile,
+            size: 72,
+            animate: animate,
           ),
+          const SizedBox(height: 10),
+        ],
+        SelectableText(
+          text,
+          style: GolemType.body.copyWith(color: palette.fg, fontSize: 15.5),
         ),
+        if (streaming && text.isEmpty) ...<Widget>[
+          const SizedBox(height: 5),
+          GolemDots(color: palette.accent),
+        ],
       ],
     );
   }
@@ -510,8 +492,8 @@ class _Composer extends StatelessWidget {
                 GlyphButton(
                   glyph: GolemGlyph.plus,
                   semanticLabel: 'New chat',
-                  size: 34,
-                  glyphSize: 17,
+                  size: 38,
+                  glyphSize: 18,
                   onTap: () => app.newChat(),
                 ),
                 const SizedBox(width: 6),

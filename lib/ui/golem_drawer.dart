@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:golem/core/glyphs.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/data/models.dart';
-import 'package:golem/golem/golem_view.dart';
 import 'package:golem/state/app_controller.dart';
 
 class GolemDrawer extends ConsumerStatefulWidget {
@@ -186,13 +185,6 @@ class _ChatTile extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(10, 10, 5, 10),
           child: Row(
             children: <Widget>[
-              GolemView(
-                profile: chat.profile,
-                size: 32,
-                animate: false,
-                interactive: false,
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +201,7 @@ class _ChatTile extends ConsumerWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${chat.profile.name}  ·  ${DateFormat.yMMMd().format(chat.updatedAt)}',
+                      DateFormat.yMMMd().format(chat.updatedAt),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: palette.faint, fontSize: 11.5),

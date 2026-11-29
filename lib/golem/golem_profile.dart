@@ -3,15 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 enum GolemShape {
-  dot('dot'),
-  pebble('pebble'),
-  cloud('cloud'),
-  bloom('bloom'),
-  bean('bean'),
-  egg('egg'),
-  pear('pear'),
-  heart('heart'),
-  frog('frog');
+  ball('ball'),
+  square('square'),
+  star('star'),
+  splat('splat'),
+  triangle('triangle');
 
   const GolemShape(this.id);
 
@@ -21,7 +17,28 @@ enum GolemShape {
     for (final shape in values) {
       if (shape.id == id) return shape;
     }
-    return GolemShape.dot;
+    // Chats made before the five-shape set keep a stable, nearest body.
+    return switch (id) {
+      'cloud' || 'bean' => GolemShape.splat,
+      'bloom' || 'heart' => GolemShape.star,
+      'pear' => GolemShape.triangle,
+      _ => GolemShape.ball,
+    };
+  }
+}
+
+enum GolemEyeShape {
+  capsule('capsule'),
+  square('square'),
+  rectangle('rectangle');
+
+  const GolemEyeShape(this.id);
+
+  final String id;
+
+  static GolemEyeShape fromSeed(int seed) {
+    final random = Random(seed ^ 0x51ED270B);
+    return values[random.nextInt(values.length)];
   }
 }
 
@@ -127,50 +144,58 @@ class GolemProfile {
   String get colorHex =>
       '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
+  /// The eye keeps its pure black or white base for contrast. The body can
+  /// blend, but the face stays two solid eyes.
   Color get eyeColor => eyeColorFor(color);
 
+  GolemEyeShape get eyeShape => GolemEyeShape.fromSeed(seed);
+
+  /// Three stops for the body wash. The first and last are derived from the
+  /// stored colour, so old chats keep their golem and new golems still get a
+  /// fresh, random blend.
+  List<Color> get bodyColors {
+    final random = Random(seed ^ 0x2F6E2B1);
+    final hsl = HSLColor.fromColor(color);
+    final direction = random.nextBool() ? 1.0 : -1.0;
+    final hueShift = 22 + random.nextDouble() * 78;
+
+    final top = hsl
+        .withHue((hsl.hue + hueShift * 0.22 * direction) % 360)
+        .withSaturation((hsl.saturation * 0.95).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness + 0.08).clamp(0.08, 0.92))
+        .toColor();
+    final bottom = hsl
+        .withHue((hsl.hue + hueShift * direction) % 360)
+        .withSaturation(
+          (hsl.saturation * (0.88 + random.nextDouble() * 0.28)).clamp(
+            0.0,
+            1.0,
+          ),
+        )
+        .withLightness(
+          (hsl.lightness - (0.10 + random.nextDouble() * 0.16)).clamp(
+            0.10,
+            0.86,
+          ),
+        )
+        .toColor();
+
+    return <Color>[top, color, bottom];
+  }
+
   String get systemPrompt {
-    return 'You are $name, a small golem living on this phone. Your '
-        'temperament is ${temperament.id}: ${temperament.prompt}\n'
-        'Rules for every reply:\n'
-        '- Start with the answer. Never greet, never introduce yourself, and '
-        'never volunteer your name, body shape, or temperament.\n'
-        '- Never say "How can I help you today?", "I am a small golem", or '
-        'any version of an opening introduction.\n'
-        '- Never use emoji, symbols, or decorative marks. Plain words only.\n'
-        '- Keep most replies under 120 words. Short paragraphs. No headings '
-        'or bullet lists unless the user asks.\n'
-        '- Do not invent facts or pretend to browse. If unsure, say so.\n'
-        '- If asked what you are, answer briefly: "$name, a golem on this '
-        'phone."\n'
-        '- Do not flatter. You can disagree.';
+    return 'You are a golem. Answer the user directly in plain language, '
+        'usually under 120 words. If you are unsure, say so. Use plain words '
+        'only.';
   }
 
   static Color _bodyColor(Random random) {
-    final hue = random.nextDouble() * 360;
-    final roll = random.nextDouble();
-    if (roll < 0.07) {
-      // A near-white body: black eyes.
-      return HSVColor.fromAHSV(1, hue, 0.05, 0.98).toColor();
+    // Any 24-bit colour is fair game, except pure black and pure white.
+    while (true) {
+      final rgb = random.nextInt(0x1000000);
+      if (rgb == 0x000000 || rgb == 0xFFFFFF) continue;
+      return Color(0xFF000000 | rgb);
     }
-    if (roll < 0.14) {
-      // A near-black body: white eyes.
-      return HSVColor.fromAHSV(1, hue, 0.55, 0.14).toColor();
-    }
-    if (roll < 0.30) {
-      return HSVColor.fromAHSV(
-        1,
-        hue,
-        0.24 + random.nextDouble() * 0.22,
-        0.96 + random.nextDouble() * 0.04,
-      ).toColor();
-    }
-    return HSVColor.fromAHSV(
-      1,
-      hue,
-      0.62 + random.nextDouble() * 0.38,
-      0.70 + random.nextDouble() * 0.30,
-    ).toColor();
   }
 }
 

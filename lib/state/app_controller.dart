@@ -121,7 +121,8 @@ class AppController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final engineChat = await engine.chatFor(chat, _messages);
+      final priorMessages = List<ChatMessage>.of(_messages);
+      final engineChat = await engine.chatFor(chat, priorMessages);
       final userMessage = await store.addMessage(chat.id, 'user', text);
       _messages = <ChatMessage>[..._messages, userMessage];
       if (chat.title == 'New chat') {
@@ -131,23 +132,39 @@ class AppController extends ChangeNotifier {
       _messages = <ChatMessage>[..._messages, placeholder];
       notifyListeners();
 
-      var raw = '';
-      final streamed = await engine.stream(engineChat, text, (token) {
-        raw += token;
-        final shown = sanitizeReply(raw);
-        final index = _messages.indexWhere((message) => message.id == placeholder.id);
-        if (index != -1) {
-          final updated = _messages[index].copyWith(content: shown);
-          final next = List<ChatMessage>.of(_messages);
-          next[index] = updated;
-          _messages = next;
-          notifyListeners();
-        }
-      });
+      void show(String value) {
+        final index = _messages.indexWhere(
+          (message) => message.id == placeholder.id,
+        );
+        if (index == -1) return;
+        final next = List<ChatMessage>.of(_messages);
+        next[index] = next[index].copyWith(content: value);
+        _messages = next;
+        notifyListeners();
+      }
 
-      final cleaned = sanitizeReply(streamed).trim();
-      final finalText = cleaned.isEmpty
-          ? 'I stopped before saying anything.'
+      var raw = '';
+      var streamed = await engine.stream(engineChat, text, (token) {
+        raw += token;
+        show(sanitizeReply(raw));
+      });
+      var cleaned = sanitizeReply(streamed).trim();
+
+      // A small model can copy its own rules. Try once more from clean history
+      // instead of showing the instructions as an answer.
+      if (cleaned.isEmpty || looksLikePromptEcho(cleaned)) {
+        show('');
+        raw = '';
+        final retryChat = await engine.resetChat(chat, priorMessages);
+        streamed = await engine.stream(retryChat, text, (token) {
+          raw += token;
+          show(sanitizeReply(raw));
+        });
+        cleaned = sanitizeReply(streamed).trim();
+      }
+
+      final finalText = cleaned.isEmpty || looksLikePromptEcho(cleaned)
+          ? 'E06 · The golem could not form a clean reply. Try again.'
           : cleaned;
       await store.updateMessage(placeholder.id, finalText);
       _replaceMessage(placeholder.id, finalText);
