@@ -15,6 +15,10 @@ final List<RegExp> _introPatterns = <RegExp>[
   // ignore: prefer_single_quotes
   RegExp(r"^\s*i am\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b", caseSensitive: false),
   RegExp(r"^\s*i'?m\s+a\s+small\s+golem\b", caseSensitive: false),
+  RegExp(r"^\s*i'?m a golem\b", caseSensitive: false),
+  RegExp(r'^\s*i am a golem\b', caseSensitive: false),
+  RegExp(r"\bi'?m here to help\b", caseSensitive: false),
+  RegExp(r'\bi am here to help\b', caseSensitive: false),
   RegExp(r'\bhow\s+can\s+i\s+help\b', caseSensitive: false),
   RegExp(r'^\s*as an ai\b', caseSensitive: false),
   RegExp(r"^\s*i'?m a language model\b", caseSensitive: false),
@@ -30,6 +34,12 @@ final List<RegExp> _strongEchoPatterns = <RegExp>[
   RegExp(r'\bkeep\s+it\s+short\b', caseSensitive: false),
   RegExp(r'^\s*never\s+(greet|introduce|use\s+emoji)\b', caseSensitive: false),
   RegExp(r'^\s*answer\s+the\s+user\b', caseSensitive: false),
+  RegExp(r"^\s*i'?m a golem\b", caseSensitive: false),
+  RegExp(r'^\s*i am a golem\b', caseSensitive: false),
+  RegExp(r"\bi'?m here to (help|support)\b", caseSensitive: false),
+  RegExp(r'\bi am here to (help|support)\b', caseSensitive: false),
+  RegExp(r'^\s*(hello|hi|hey|bye|goodbye)[!.]?\s*$', caseSensitive: false),
+  RegExp(r"^\s*you'?re welcome[!.]?\s*$", caseSensitive: false),
 ];
 
 final List<RegExp> _weakEchoPatterns = <RegExp>[
@@ -51,8 +61,17 @@ bool _isEchoLine(String line) {
   return false;
 }
 
+/// True when the text is only a greeting or a self-description, with no answer.
+bool isSelfIntro(String text) {
+  final collapsed = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (collapsed.isEmpty) return false;
+  return _introPatterns.any((p) => p.hasMatch(collapsed)) ||
+      _strongEchoPatterns.any((p) => p.hasMatch(collapsed));
+}
+
 /// True when a whole reply is a rule paraphrase rather than an answer.
 bool looksLikePromptEcho(String text) {
+  if (isSelfIntro(text)) return true;
   final collapsed = text.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
   if (collapsed.isEmpty) return false;
   final strong = _strongEchoPatterns.where((p) => p.hasMatch(collapsed)).length;

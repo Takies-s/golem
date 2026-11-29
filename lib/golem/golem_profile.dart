@@ -184,9 +184,8 @@ class GolemProfile {
   }
 
   String get systemPrompt {
-    return 'You are a golem. Answer the user directly in plain language, '
-        'usually under 120 words. If you are unsure, say so. Use plain words '
-        'only.';
+    return 'Answer the user directly in plain language. Keep replies short and '
+        'useful. If you are unsure, say so. Use plain words only.';
   }
 
   static Color _bodyColor(Random random) {

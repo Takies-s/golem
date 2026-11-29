@@ -62,4 +62,17 @@ void main() {
     expect(sanitizeReply(reply), reply);
     expect(looksLikePromptEcho(reply), isFalse);
   });
+
+  test('catches the canned self-introduction', () {
+    const reply = "I'm a golem. I'm here to help and support.";
+    expect(looksLikePromptEcho(reply), isTrue);
+    expect(isSelfIntro(reply), isTrue);
+    expect(sanitizeReply(reply), '');
+  });
+
+  test('drops greeting-only replies', () {
+    expect(sanitizeReply('Hello!'), '');
+    expect(sanitizeReply("You're welcome!"), '');
+    expect(looksLikePromptEcho('Hello!'), isTrue);
+  });
 }

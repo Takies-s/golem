@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:golem/core/reply_cleanup.dart';
 import 'package:golem/data/models.dart';
 
 enum EngineStatus {
@@ -22,10 +23,12 @@ class ModelController extends ChangeNotifier {
   ModelController();
 
   static final InferenceVariant _variant =
-      LiteRtLmModels.qwen3_0_6b.dynamicInt4;
+      LiteRtLmModels.qwen2_5_1_5bInstruct.q8Ekv4096;
   static const String installFilename =
+      'Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm';
+  static const String legacyInstallFilename =
       'Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm';
-  static const int contextTokens = 2048;
+  static const int contextTokens = 1024;
   static const int maxOutputTokens = 512;
 
   EngineStatus _status = EngineStatus.idle;
@@ -53,6 +56,14 @@ class ModelController extends ChangeNotifier {
       await _ensureInitialized();
       final installed = await FlutterEdgeAi.isModelInstalled(installFilename);
       if (!installed) {
+        // The old 345 MB model is no longer used. Free its space on upgrade.
+        try {
+          if (await FlutterEdgeAi.isModelInstalled(legacyInstallFilename)) {
+            await FlutterEdgeAi.uninstallModel(legacyInstallFilename);
+          }
+        } catch (_) {
+          // Best effort: an old file that cannot be removed is harmless.
+        }
         _set(EngineStatus.needsInstall, progress: 0);
         return;
       }
@@ -110,7 +121,7 @@ class ModelController extends ChangeNotifier {
     );
 
     final replay = history
-        .where((message) => message.content.trim().isNotEmpty)
+        .where(_keepInHistory)
         .map(
           (message) => Message.text(
             text: message.content,
@@ -268,6 +279,15 @@ class ModelController extends ChangeNotifier {
     if (model != null) unawaited(model.close());
     super.dispose();
   }
+}
+
+/// Keeps bad model turns out of the replayed history. Once a small model has
+/// said "I'm here to help", it tends to copy that line into every later reply.
+bool _keepInHistory(ChatMessage message) {
+  final content = message.content.trim();
+  if (content.isEmpty) return false;
+  if (message.isUser) return true;
+  return !looksLikePromptEcho(content) && !isSelfIntro(content);
 }
 
 String friendlyEngineError(Object error) {
