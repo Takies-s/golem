@@ -268,7 +268,7 @@ class GolemPainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
     final blinkScale = (1 - blink * 0.92).clamp(0.05, 1.0);
-    final gazeOffset = Offset(gaze.dx * 0.055, gaze.dy * 0.045);
+    final gazeOffset = Offset(gaze.dx * 0.075, gaze.dy * 0.06);
 
     for (final eye in <Offset>[eyes.left, eyes.right]) {
       canvas.save();
