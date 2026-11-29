@@ -78,7 +78,7 @@ abstract final class GolemShapes {
               width: radius * 1.72,
               height: radius * 1.72,
             ),
-            Radius.circular(radius * 0.2),
+            Radius.circular(radius * 0.25),
           ),
         ),
       GolemEyeShape.rectangle => Path()
