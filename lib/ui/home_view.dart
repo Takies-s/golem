@@ -81,7 +81,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             Expanded(
               child: app.messages.isEmpty
                   ? _EmptyState(
-                      profile: app.golem,
+                      app: app,
                       animate: widget.animate,
                       hidden: _hasText || app.sending,
                     )
@@ -127,28 +127,32 @@ class _TopBar extends StatelessWidget {
             onTap: () => Scaffold.of(context).openDrawer(),
           ),
           const SizedBox(width: 4),
+          GolemView(
+            profile: app.golem,
+            size: 30,
+            animate: false,
+            interactive: false,
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  app.golem.name,
+                  'Golem',
+                  style: GolemType.wordmark.copyWith(
+                    color: palette.fg,
+                    fontSize: 22,
+                  ),
+                ),
+                Text(
+                  warming ? 'Waking up…' : app.golem.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GolemType.titleMedium.copyWith(color: palette.fg),
+                  style: GolemType.small.copyWith(color: palette.faint),
                 ),
-                if (warming)
-                  Text(
-                    'Waking up…',
-                    style: GolemType.small.copyWith(color: palette.faint),
-                  ),
               ],
             ),
-          ),
-          GlyphButton(
-            glyph: GolemGlyph.plus,
-            semanticLabel: 'New chat',
-            onTap: () => app.newChat(),
           ),
           GlyphButton(
             glyph: GolemGlyph.sliders,
@@ -169,46 +173,93 @@ class _TopBar extends StatelessWidget {
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({
-    required this.profile,
+    required this.app,
     required this.animate,
     required this.hidden,
   });
 
-  final GolemProfile profile;
+  final AppController app;
   final bool animate;
   final bool hidden;
 
   @override
   Widget build(BuildContext context) {
-    final palette = GolemPalette.of(context);
+    final recent = app.store.chats.take(3).toList(growable: false);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         children: <Widget>[
           const Spacer(),
-          Text(
-            'Ask anything.',
-            textAlign: TextAlign.center,
-            style: GolemType.display.copyWith(color: palette.fg),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'It stays on this phone.',
-            textAlign: TextAlign.center,
-            style: GolemType.body.copyWith(color: palette.muted),
-          ),
+          if (!hidden && recent.isNotEmpty)
+            Column(
+              children: <Widget>[
+                for (final chat in recent)
+                  _RecentPrompt(
+                    title: chat.title,
+                    onTap: () => app.openChat(chat),
+                  ),
+              ],
+            ),
           const Spacer(),
           if (!hidden)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: GolemView(
-                profile: profile,
-                size: 148,
-                animate: animate,
+            GolemView(
+              profile: app.golem,
+              size: 130,
+              animate: animate,
+            )
+          else
+            const SizedBox(height: 130),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentPrompt extends StatelessWidget {
+  const _RecentPrompt({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = GolemPalette.of(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: palette.fill,
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: GolemGlyphView(
+                  glyph: GolemGlyph.search,
+                  size: 15,
+                  color: palette.muted,
+                ),
               ),
             ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.fg, fontSize: 14),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -281,16 +332,16 @@ class _UserMessage extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-          decoration: BoxDecoration(
-            color: palette.fill,
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: palette.line, width: 0.7),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
           child: SelectableText(
             text,
-            style: GolemType.body.copyWith(color: palette.fg, fontSize: 15),
+            textAlign: TextAlign.right,
+            style: GolemType.body.copyWith(
+              color: palette.fg,
+              fontSize: 15,
+              height: 1.45,
+            ),
           ),
         ),
       ),
@@ -364,60 +415,70 @@ class _Composer extends StatelessWidget {
     final hasText = controller.text.trim().isNotEmpty;
     final canSubmit = app.canSend && hasText;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.bg,
-        border: Border(top: BorderSide(color: palette.line, width: 0.7)),
-      ),
-      padding: const EdgeInsets.fromLTRB(18, 10, 14, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (warming && !app.sending)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 7, left: 3),
-              child: Text(
-                'Waking your golem… you can type now.',
-                style: GolemType.small.copyWith(color: palette.faint),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: palette.fill,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: palette.line, width: 0.7),
+        ),
+        padding: const EdgeInsets.fromLTRB(10, 8, 9, 9),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (warming && !app.sending)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6, left: 5),
+                child: Text(
+                  'Waking your golem… you can type now.',
+                  style: GolemType.small.copyWith(color: palette.faint),
+                ),
               ),
-            ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 124),
-                  child: TextField(
-                    controller: controller,
-                    maxLines: 4,
-                    minLines: 1,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => onSubmit(),
-                    style: GolemType.body.copyWith(color: palette.fg),
-                    decoration: InputDecoration(
-                      hintText: 'Ask anything…',
-                      hintStyle: TextStyle(color: palette.faint),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                GlyphButton(
+                  glyph: GolemGlyph.plus,
+                  semanticLabel: 'New chat',
+                  size: 34,
+                  glyphSize: 17,
+                  onTap: () => app.newChat(),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 118),
+                    child: TextField(
+                      controller: controller,
+                      maxLines: 4,
+                      minLines: 1,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => onSubmit(),
+                      style: GolemType.body.copyWith(color: palette.fg),
+                      decoration: InputDecoration(
+                        hintText: 'Ask anything…',
+                        hintStyle: TextStyle(color: palette.faint),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              GlyphButton(
-                glyph: app.sending ? GolemGlyph.stop : GolemGlyph.arrowUp,
-                semanticLabel: app.sending ? 'Stop reply' : 'Send message',
-                size: 42,
-                glyphSize: 19,
-                bordered: app.sending,
-                background: app.sending ? Colors.transparent : palette.fg,
-                color: app.sending ? palette.fg : palette.bg,
-                onTap: app.sending
-                    ? onStop
-                    : (canSubmit ? onSubmit : null),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 6),
+                GlyphButton(
+                  glyph: app.sending ? GolemGlyph.stop : GolemGlyph.arrowUp,
+                  semanticLabel: app.sending ? 'Stop reply' : 'Send message',
+                  size: 38,
+                  glyphSize: 18,
+                  bordered: app.sending,
+                  background: app.sending ? Colors.transparent : palette.fg,
+                  color: app.sending ? palette.fg : palette.bg,
+                  onTap: app.sending ? onStop : (canSubmit ? onSubmit : null),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
