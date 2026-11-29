@@ -21,6 +21,7 @@ class HomeView extends ConsumerStatefulWidget {
 
 class _HomeViewState extends ConsumerState<HomeView> {
   final TextEditingController _input = TextEditingController();
+  final FocusNode _focus = FocusNode();
   final ScrollController _scroll = ScrollController();
   bool _hasText = false;
 
@@ -37,6 +38,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -58,6 +60,15 @@ class _HomeViewState extends ConsumerState<HomeView> {
     _input.clear();
     setState(() => _hasText = false);
     ref.read(appControllerProvider).send(text);
+  }
+
+  void _useSuggestion(String text) {
+    _input.text = text;
+    _input.selection = TextSelection.fromPosition(
+      TextPosition(offset: text.length),
+    );
+    setState(() => _hasText = true);
+    _focus.requestFocus();
   }
 
   @override
@@ -84,6 +95,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       app: app,
                       animate: widget.animate,
                       hidden: _hasText || app.sending,
+                      onSuggestion: _useSuggestion,
                     )
                   : _Conversation(
                       controller: _scroll,
@@ -95,6 +107,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ),
             _Composer(
               controller: _input,
+              focus: _focus,
               app: app,
               warming: widget.warming,
               onSubmit: _submit,
@@ -176,11 +189,20 @@ class _EmptyState extends StatelessWidget {
     required this.app,
     required this.animate,
     required this.hidden,
+    required this.onSuggestion,
   });
+
+  static const _suggestions = <String>[
+    'Explain this simply',
+    'Make a short plan',
+    'Write something',
+    'Give me a fresh idea',
+  ];
 
   final AppController app;
   final bool animate;
   final bool hidden;
+  final ValueChanged<String> onSuggestion;
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +223,21 @@ class _EmptyState extends StatelessWidget {
                   ),
               ],
             ),
+          if (!hidden) ...<Widget>[
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final suggestion in _suggestions)
+                  _SuggestionChip(
+                    label: suggestion,
+                    onTap: () => onSuggestion(suggestion),
+                  ),
+              ],
+            ),
+          ],
           const Spacer(),
           if (!hidden)
             GolemView(
@@ -261,6 +298,35 @@ class _RecentPrompt extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SuggestionChip extends StatelessWidget {
+  const _SuggestionChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = GolemPalette.of(context);
+
+    return ActionChip(
+      label: Text(
+        label,
+        style: TextStyle(color: palette.fg, fontSize: 12.5),
+      ),
+      avatar: GolemGlyphView(
+        glyph: GolemGlyph.spark,
+        size: 13,
+        color: palette.accent,
+      ),
+      backgroundColor: palette.fill,
+      side: BorderSide(color: palette.line, width: 0.7),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      onPressed: onTap,
     );
   }
 }
@@ -384,7 +450,7 @@ class _AssistantMessage extends StatelessWidget {
               ),
               if (streaming && text.isEmpty) ...<Widget>[
                 const SizedBox(height: 5),
-                GolemDots(color: palette.muted),
+                GolemDots(color: palette.accent),
               ],
             ],
           ),
@@ -397,6 +463,7 @@ class _AssistantMessage extends StatelessWidget {
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
+    required this.focus,
     required this.app,
     required this.warming,
     required this.onSubmit,
@@ -404,6 +471,7 @@ class _Composer extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode focus;
   final AppController app;
   final bool warming;
   final VoidCallback onSubmit;
@@ -452,6 +520,7 @@ class _Composer extends StatelessWidget {
                     constraints: const BoxConstraints(maxHeight: 118),
                     child: TextField(
                       controller: controller,
+                      focusNode: focus,
                       maxLines: 4,
                       minLines: 1,
                       textInputAction: TextInputAction.send,
@@ -471,7 +540,7 @@ class _Composer extends StatelessWidget {
                   size: 38,
                   glyphSize: 18,
                   bordered: app.sending,
-                  background: app.sending ? Colors.transparent : palette.fg,
+                  background: app.sending ? Colors.transparent : palette.accent,
                   color: app.sending ? palette.fg : palette.bg,
                   onTap: app.sending ? onStop : (canSubmit ? onSubmit : null),
                 ),

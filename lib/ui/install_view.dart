@@ -8,8 +8,9 @@ import 'package:golem/golem/golem_view.dart';
 import 'package:golem/state/app_controller.dart';
 
 class InstallView extends ConsumerWidget {
-  const InstallView({super.key, required this.animate});
+  const InstallView({super.key, required this.profile, required this.animate});
 
+  final GolemProfile profile;
   final bool animate;
 
   @override
@@ -17,7 +18,6 @@ class InstallView extends ConsumerWidget {
     final palette = GolemPalette.of(context);
     final app = ref.watch(appControllerProvider);
     final engine = app.engine;
-    final profile = GolemProfile.fromSeed(1979);
     final installing = engine.status == EngineStatus.installing;
     final failed = engine.status == EngineStatus.failed;
 

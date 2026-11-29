@@ -4,14 +4,14 @@ import 'package:golem/golem/golem_profile.dart';
 import 'package:golem/golem/golem_view.dart';
 
 class SplashView extends StatelessWidget {
-  const SplashView({super.key, required this.animate});
+  const SplashView({super.key, required this.profile, required this.animate});
 
+  final GolemProfile profile;
   final bool animate;
 
   @override
   Widget build(BuildContext context) {
     final palette = GolemPalette.of(context);
-    final profile = GolemProfile.fromSeed(1979);
 
     return Scaffold(
       body: SafeArea(

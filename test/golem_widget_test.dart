@@ -39,7 +39,12 @@ void main() {
 
   testWidgets('splash shows the wordmark', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: SplashView(animate: false)),
+      MaterialApp(
+        home: SplashView(
+          profile: GolemProfile.fromSeed(1234),
+          animate: false,
+        ),
+      ),
     );
 
     expect(find.text('Golem'), findsOneWidget);

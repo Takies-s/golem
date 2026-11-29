@@ -104,9 +104,9 @@ class ModelController extends ChangeNotifier {
       enableThinking: false,
       supportsFunctionCalls: false,
       maxOutputTokens: maxOutputTokens,
-      temperature: 0.72,
-      topK: 40,
-      topP: 0.9,
+      temperature: 0.6,
+      topK: 30,
+      topP: 0.85,
     );
 
     final replay = history

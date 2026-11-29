@@ -14,15 +14,25 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
+    final profile = ref.watch(launchProfileProvider);
 
     return switch (app.phase) {
-      AppPhase.bootstrapping => SplashView(animate: settings.motionEnabled),
-      AppPhase.install => InstallView(animate: settings.motionEnabled),
+      AppPhase.bootstrapping => SplashView(
+        profile: profile,
+        animate: settings.motionEnabled,
+      ),
+      AppPhase.install => InstallView(
+        profile: profile,
+        animate: settings.motionEnabled,
+      ),
       AppPhase.warming || AppPhase.ready => HomeView(
         animate: settings.motionEnabled,
         warming: app.phase == AppPhase.warming,
       ),
-      AppPhase.failed => ErrorView(message: app.error ?? 'Unknown error'),
+      AppPhase.failed => ErrorView(
+        profile: profile,
+        message: app.error ?? 'Unknown error',
+      ),
     };
   }
 }

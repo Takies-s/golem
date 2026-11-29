@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The app is deliberately monochrome. The only strong colour on screen is the
-/// golem's body, so the interface stays quiet around it.
+/// Backgrounds stay pure white or pure black. A single restrained violet is
+/// used for live controls and small accents, in the spirit of Proton Lumo.
 @immutable
 class GolemPalette extends ThemeExtension<GolemPalette> {
   const GolemPalette({
@@ -14,6 +14,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
     required this.line,
     required this.fill,
     required this.fillStrong,
+    required this.accent,
   });
 
   final Color bg;
@@ -23,6 +24,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
   final Color line;
   final Color fill;
   final Color fillStrong;
+  final Color accent;
 
   static const light = GolemPalette(
     bg: Color(0xFFFFFFFF),
@@ -32,6 +34,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
     line: Color(0xFFE7E7E7),
     fill: Color(0xFFF5F5F5),
     fillStrong: Color(0xFFECECEC),
+    accent: Color(0xFF6D5EF8),
   );
 
   static const dark = GolemPalette(
@@ -42,6 +45,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
     line: Color(0xFF242424),
     fill: Color(0xFF121212),
     fillStrong: Color(0xFF1D1D1D),
+    accent: Color(0xFFA99BFF),
   );
 
   static GolemPalette of(BuildContext context) =>
@@ -56,6 +60,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
     Color? line,
     Color? fill,
     Color? fillStrong,
+    Color? accent,
   }) {
     return GolemPalette(
       bg: bg ?? this.bg,
@@ -65,6 +70,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
       line: line ?? this.line,
       fill: fill ?? this.fill,
       fillStrong: fillStrong ?? this.fillStrong,
+      accent: accent ?? this.accent,
     );
   }
 
@@ -79,6 +85,7 @@ class GolemPalette extends ThemeExtension<GolemPalette> {
       line: Color.lerp(line, other.line, t)!,
       fill: Color.lerp(fill, other.fill, t)!,
       fillStrong: Color.lerp(fillStrong, other.fillStrong, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
     );
   }
 }
@@ -259,7 +266,7 @@ abstract final class GolemTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: p.fg,
+        color: p.accent,
         linearTrackColor: p.line,
         circularTrackColor: p.line,
         linearMinHeight: 2,

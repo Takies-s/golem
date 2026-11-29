@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/data/app_database.dart';
 import 'package:golem/data/chat_store.dart';
+import 'package:golem/core/reply_cleanup.dart';
 import 'package:golem/data/models.dart';
 import 'package:golem/engine/model_controller.dart';
 import 'package:golem/golem/golem_profile.dart';
@@ -130,12 +131,13 @@ class AppController extends ChangeNotifier {
       _messages = <ChatMessage>[..._messages, placeholder];
       notifyListeners();
 
-      var answer = '';
+      var raw = '';
       final streamed = await engine.stream(engineChat, text, (token) {
-        answer += token;
+        raw += token;
+        final shown = sanitizeReply(raw);
         final index = _messages.indexWhere((message) => message.id == placeholder.id);
         if (index != -1) {
-          final updated = _messages[index].copyWith(content: answer);
+          final updated = _messages[index].copyWith(content: shown);
           final next = List<ChatMessage>.of(_messages);
           next[index] = updated;
           _messages = next;
@@ -143,9 +145,10 @@ class AppController extends ChangeNotifier {
         }
       });
 
-      final finalText = streamed.trim().isEmpty
+      final cleaned = sanitizeReply(streamed).trim();
+      final finalText = cleaned.isEmpty
           ? 'I stopped before saying anything.'
-          : streamed.trim();
+          : cleaned;
       await store.updateMessage(placeholder.id, finalText);
       _replaceMessage(placeholder.id, finalText);
     } catch (error) {

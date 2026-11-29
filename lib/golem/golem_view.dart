@@ -92,8 +92,11 @@ class _GolemViewState extends State<GolemView>
     setState(() {
       _gaze = Offset(dx, dy);
     });
+    if (!_blink.isAnimating) {
+      _blink.forward(from: 0);
+    }
     _gazeTimer?.cancel();
-    _gazeTimer = Timer(const Duration(milliseconds: 1100), () {
+    _gazeTimer = Timer(const Duration(milliseconds: 1800), () {
       if (!mounted) return;
       setState(() => _gaze = Offset.zero);
     });
@@ -101,7 +104,7 @@ class _GolemViewState extends State<GolemView>
 
   void _resetGazeSoon() {
     _gazeTimer?.cancel();
-    _gazeTimer = Timer(const Duration(milliseconds: 700), () {
+    _gazeTimer = Timer(const Duration(milliseconds: 1300), () {
       if (!mounted) return;
       setState(() => _gaze = Offset.zero);
     });
@@ -160,7 +163,8 @@ class _GolemViewState extends State<GolemView>
 
     return Semantics(
       image: true,
-      label: '${widget.profile.name}, a ${widget.profile.shape.id} golem',
+      label: '${widget.profile.name}, a ${widget.profile.shape.id} golem. '
+          'Tap to get their attention.',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (details) => _lookAt(details.localPosition),

@@ -6,14 +6,18 @@ import 'package:golem/golem/golem_view.dart';
 import 'package:golem/state/app_controller.dart';
 
 class ErrorView extends ConsumerWidget {
-  const ErrorView({super.key, required this.message});
+  const ErrorView({
+    super.key,
+    required this.profile,
+    required this.message,
+  });
 
+  final GolemProfile profile;
   final String message;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = GolemPalette.of(context);
-    final profile = GolemProfile.fromSeed(1979);
     final app = ref.watch(appControllerProvider);
 
     return Scaffold(
