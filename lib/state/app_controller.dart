@@ -170,8 +170,8 @@ class AppController extends ChangeNotifier {
         // Cleaning can empty a perfectly good reply. Show the raw words rather
         // than inventing an error the user has to debug.
         final rawText = stripEmoji(streamed).trim();
-        if (rawText.isNotEmpty && !looksLikePromptEcho(rawText)) return rawText;
-        return 'E06 · The golem could not form a clean reply. Try again.';
+        if (rawText.isNotEmpty) return rawText;
+        return 'E06 · The golem said nothing at all. Try again.';
       }();
       _lastRawReply = streamed.trim();
       await store.updateMessage(placeholder.id, finalText);

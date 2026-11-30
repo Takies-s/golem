@@ -184,8 +184,10 @@ class GolemProfile {
   }
 
   String get systemPrompt {
-    return 'Answer the user directly in plain language. Keep replies short and '
-        'useful. If you are unsure, say so. Use plain words only.';
+    return 'Answer the user directly in plain language. Start with the '
+        'substance of the answer. Keep replies short and useful. Do not greet, '
+        'ask how you can help, or introduce yourself. If you are unsure, say '
+        'so. Use plain words only.';
   }
 
   static Color _bodyColor(Random random) {

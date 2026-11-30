@@ -107,7 +107,7 @@ class SettingsView extends ConsumerWidget {
           _SectionLabel('About'),
           const ListTile(
             title: Text('Golem'),
-            subtitle: Text('Version 0.1.6'),
+            subtitle: Text('Version 0.1.7'),
           ),
           ListTile(
             title: const Text('Privacy'),

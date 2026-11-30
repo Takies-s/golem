@@ -59,6 +59,12 @@ void main() {
         greaterThanOrEqualTo(2),
       );
     });
+
+    test('prompt never names the golem or quotes its own rules', () {
+      final prompt = GolemProfile.fromSeed(1).systemPrompt.toLowerCase();
+      expect(prompt, contains('do not greet'));
+      expect(prompt, isNot(contains('you are a golem')));
+    });
   });
 
   group('shape set', () {
