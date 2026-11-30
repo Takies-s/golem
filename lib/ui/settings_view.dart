@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/core/glyphs.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/engine/model_controller.dart';
-import 'package:golem/state/app_controller.dart';
+import 'package:golem/state/call_controller.dart';
 import 'package:golem/state/settings_controller.dart';
 
 class SettingsView extends ConsumerWidget {
@@ -13,7 +13,7 @@ class SettingsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = GolemPalette.of(context);
     final settings = ref.watch(settingsControllerProvider);
-    final app = ref.watch(appControllerProvider);
+    final call = ref.watch(callControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -61,7 +61,7 @@ class SettingsView extends ConsumerWidget {
           _SectionLabel('Model'),
           ListTile(
             title: const Text('On-device brain'),
-            subtitle: Text(_modelStatus(app.engine.status)),
+            subtitle: Text(_modelStatus(call.engine.status)),
           ),
           ListTile(
             title: const Text('Uninstall model'),
@@ -74,7 +74,7 @@ class SettingsView extends ConsumerWidget {
                 'Golem will need to download it again before chatting.',
               );
               if (confirmed == true && context.mounted) {
-                await app.uninstallModel();
+                await call.uninstallModel();
                 if (context.mounted) Navigator.of(context).pop();
               }
             },
@@ -82,15 +82,15 @@ class SettingsView extends ConsumerWidget {
           const Divider(height: 26),
           _SectionLabel('Data'),
           ListTile(
-            title: const Text('Delete all chats'),
-            subtitle: const Text('Removes every conversation from this phone.'),
+            title: const Text('Clear conversation'),
+            subtitle: const Text('Forgets what was said in this call.'),
             onTap: () async {
               final confirmed = await _confirm(
                 context,
-                'Delete every chat?',
+                'Clear the conversation?',
                 'This cannot be undone.',
               );
-              if (confirmed == true) await app.deleteEverything();
+              if (confirmed == true) call.clearHistory();
             },
           ),
           const Divider(height: 26),
@@ -98,7 +98,7 @@ class SettingsView extends ConsumerWidget {
           ListTile(
             title: const Text('Last raw reply'),
             subtitle: Text(
-              app.lastRawReply ?? 'Nothing yet',
+              call.lastRawReply ?? 'Nothing yet',
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),
@@ -107,7 +107,7 @@ class SettingsView extends ConsumerWidget {
           _SectionLabel('About'),
           const ListTile(
             title: Text('Golem'),
-            subtitle: Text('Version 0.1.7'),
+            subtitle: Text('Version 1.0.0'),
           ),
           ListTile(
             title: const Text('Privacy'),

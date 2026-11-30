@@ -17,6 +17,7 @@ enum GolemGlyph {
   trash,
   more,
   spark,
+  mic,
 }
 
 class GolemGlyphView extends StatelessWidget {
@@ -160,6 +161,23 @@ class _GlyphPainter extends CustomPainter {
           ..cubicTo(8.2, 10.8, 10.8, 8.2, 12, 3)
           ..close();
         canvas.drawPath(path, fill);
+      case GolemGlyph.mic:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(9, 3, 6, 11),
+            const Radius.circular(3),
+          ),
+          fill,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 12)
+            ..quadraticBezierTo(6, 18, 12, 18)
+            ..quadraticBezierTo(18, 18, 18, 12),
+          stroke,
+        );
+        canvas.drawLine(const Offset(12, 18), const Offset(12, 21), stroke);
+        canvas.drawLine(const Offset(9, 21), const Offset(15, 21), stroke);
     }
     canvas.restore();
   }

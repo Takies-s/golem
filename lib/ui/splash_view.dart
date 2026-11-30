@@ -24,7 +24,7 @@ class SplashView extends StatelessWidget {
               Text('Golem', style: GolemType.wordmark.copyWith(color: palette.fg)),
               const SizedBox(height: 8),
               Text(
-                'A small mind that stays on your phone',
+                'A little voice that stays on your phone',
                 style: GolemType.small.copyWith(color: palette.muted),
               ),
             ],

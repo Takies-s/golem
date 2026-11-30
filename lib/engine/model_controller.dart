@@ -38,6 +38,7 @@ class ModelController extends ChangeNotifier {
   InferenceModel? _model;
   final Map<int, InferenceChat> _chats = <int, InferenceChat>{};
   InferenceChat? _currentChat;
+  InferenceChat? _callChat;
 
   EngineStatus get status => _status;
   int get progress => _progress;
@@ -100,6 +101,50 @@ class ModelController extends ChangeNotifier {
   Future<void> retry() async {
     _error = null;
     await start();
+  }
+
+  /// Opens one long-lived chat for a voice call.
+  Future<InferenceChat> startCallChat(String systemPrompt) async {
+    if (_status != EngineStatus.ready || _model == null) {
+      throw StateError('The golem is not ready yet.');
+    }
+    final existing = _callChat;
+    if (existing != null) return existing;
+    final chat = await _model!.openChat(
+      systemInstruction: systemPrompt,
+      enableThinking: false,
+      supportsFunctionCalls: false,
+      maxOutputTokens: maxOutputTokens,
+      temperature: 0.6,
+      topK: 30,
+      topP: 0.85,
+    );
+    _callChat = chat;
+    return chat;
+  }
+
+  Future<InferenceChat> resetCallChat(String systemPrompt) async {
+    final old = _callChat;
+    _callChat = null;
+    if (old != null) {
+      try {
+        await old.close();
+      } catch (_) {
+        // Already closed.
+      }
+    }
+    return startCallChat(systemPrompt);
+  }
+
+  Future<void> closeCallChat() async {
+    final chat = _callChat;
+    _callChat = null;
+    if (chat == null) return;
+    try {
+      await chat.close();
+    } catch (_) {
+      // Already closed.
+    }
   }
 
   Future<InferenceChat> chatFor(Chat chat, List<ChatMessage> history) async {
@@ -274,6 +319,7 @@ class ModelController extends ChangeNotifier {
   void dispose() {
     unawaited(stopCurrent());
     unawaited(_closeAllChats());
+    unawaited(closeCallChat());
     final model = _model;
     _model = null;
     if (model != null) unawaited(model.close());

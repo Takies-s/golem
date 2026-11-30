@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/golem/golem_profile.dart';
 import 'package:golem/golem/golem_view.dart';
-import 'package:golem/state/app_controller.dart';
+import 'package:golem/state/call_controller.dart';
 
 class ErrorView extends ConsumerWidget {
   const ErrorView({
@@ -18,7 +18,7 @@ class ErrorView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = GolemPalette.of(context);
-    final app = ref.watch(appControllerProvider);
+    final call = ref.watch(callControllerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -54,7 +54,7 @@ class ErrorView extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => app.retry(),
+                  onPressed: () => call.retry(),
                   child: const Text('Try again'),
                 ),
               ],

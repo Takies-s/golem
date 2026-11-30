@@ -1,7 +1,7 @@
 name: golem
-description: A small, private mind that lives on your phone.
+description: A private voice-call companion that lives on your phone.
 publish_to: "none"
-version: 0.1.7+5
+version: 1.0.0+6
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -12,10 +12,12 @@ dependencies:
   flutter_edge_ai: ^2.8.0
   flutter_edge_ai_litertlm: ^1.22.1
   flutter_riverpod: ^2.6.1
+  flutter_tts: ^4.2.5
   intl: ^0.20.2
   path: ^1.9.1
   path_provider: ^2.1.5
   shared_preferences: ^2.5.3
+  speech_to_text: ^7.5.0
   sqflite: ^2.4.2
 
 dev_dependencies:

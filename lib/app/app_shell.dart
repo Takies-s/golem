@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:golem/state/app_controller.dart';
+import 'package:golem/state/call_controller.dart';
 import 'package:golem/state/settings_controller.dart';
+import 'package:golem/ui/call_view.dart';
 import 'package:golem/ui/error_view.dart';
-import 'package:golem/ui/home_view.dart';
 import 'package:golem/ui/install_view.dart';
 import 'package:golem/ui/splash_view.dart';
 
@@ -12,27 +12,24 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(appControllerProvider);
+    final call = ref.watch(callControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
-    final profile = ref.watch(launchProfileProvider);
+    final profile = ref.watch(callProfileProvider);
 
-    return switch (app.phase) {
-      AppPhase.bootstrapping => SplashView(
+    return switch (call.phase) {
+      CallPhase.bootstrapping => SplashView(
         profile: profile,
         animate: settings.motionEnabled,
       ),
-      AppPhase.install => InstallView(
+      CallPhase.install => InstallView(
         profile: profile,
         animate: settings.motionEnabled,
       ),
-      AppPhase.warming || AppPhase.ready => HomeView(
-        animate: settings.motionEnabled,
-        warming: app.phase == AppPhase.warming,
-      ),
-      AppPhase.failed => ErrorView(
+      CallPhase.failed => ErrorView(
         profile: profile,
-        message: app.error ?? 'Unknown error',
+        message: call.error ?? 'Unknown error',
       ),
+      CallPhase.ready => CallView(),
     };
   }
 }

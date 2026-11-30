@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 /// the two eyes — no mouth, no emoji, no sound.
 enum GolemMood {
   idle,
+  listening,
   curious,
   thinking,
   speaking,
@@ -41,6 +42,11 @@ class GolemExpression {
 
   static GolemExpression forMood(GolemMood mood) => switch (mood) {
     GolemMood.idle => const GolemExpression(),
+    GolemMood.listening => const GolemExpression(
+      eyeHeight: 0.96,
+      eyeWidth: 1.08,
+      glow: 1.25,
+    ),
     GolemMood.curious => const GolemExpression(
       eyeHeight: 1.14,
       eyeWidth: 0.94,

@@ -5,7 +5,7 @@ import 'package:golem/core/theme.dart';
 import 'package:golem/engine/model_controller.dart';
 import 'package:golem/golem/golem_profile.dart';
 import 'package:golem/golem/golem_view.dart';
-import 'package:golem/state/app_controller.dart';
+import 'package:golem/state/call_controller.dart';
 
 class InstallView extends ConsumerWidget {
   const InstallView({super.key, required this.profile, required this.animate});
@@ -16,8 +16,8 @@ class InstallView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = GolemPalette.of(context);
-    final app = ref.watch(appControllerProvider);
-    final engine = app.engine;
+    final call = ref.watch(callControllerProvider);
+    final engine = call.engine;
     final installing = engine.status == EngineStatus.installing;
     final failed = engine.status == EngineStatus.failed;
 
@@ -50,8 +50,8 @@ class InstallView extends ConsumerWidget {
                       constraints: const BoxConstraints(maxWidth: 390),
                       child: Text(
                         'Golem needs its small brain before it can talk. The '
-                        'model is about 345 MB. Keep this screen open while it '
-                        'downloads; after that, chats work without internet.',
+                        'model is about 1.6 GB. Keep this screen open while it '
+                        'downloads; after that, calls work without internet.',
                         textAlign: TextAlign.center,
                         style: GolemType.body.copyWith(color: palette.muted),
                       ),
@@ -93,7 +93,7 @@ class InstallView extends ConsumerWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          onPressed: () => engine.install(),
+                          onPressed: () => call.install(),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: <Widget>[
@@ -123,7 +123,7 @@ class InstallView extends ConsumerWidget {
                       ],
                       const SizedBox(height: 18),
                       Text(
-                        'Qwen3 0.6B  ·  runs entirely on device',
+                        'Qwen2.5 1.5B  ·  brain and voice stay on device',
                         style: GolemType.small.copyWith(color: palette.faint),
                       ),
                     ],
