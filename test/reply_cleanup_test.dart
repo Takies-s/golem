@@ -75,4 +75,11 @@ void main() {
     expect(sanitizeReply("You're welcome!"), '');
     expect(looksLikePromptEcho('Hello!'), isTrue);
   });
+
+  test('keeps a real answer that mentions a greeting', () {
+    const reply = 'The capital of France is Paris. I am here to help.';
+    expect(isSelfIntro(reply), isFalse);
+    expect(looksLikePromptEcho(reply), isFalse);
+    expect(sanitizeReply(reply), reply);
+  });
 }

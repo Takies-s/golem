@@ -31,6 +31,7 @@ class AppController extends ChangeNotifier {
   bool _bootstrapped = false;
   bool _sending = false;
   String? _error;
+  String? _lastRawReply;
 
   ChatStore get store => _store!;
   Chat? get activeChat => _activeChat;
@@ -39,6 +40,7 @@ class AppController extends ChangeNotifier {
   bool get sending => _sending;
   bool get canSend => engine.isReady && _activeChat != null && !_sending;
   String? get error => _error ?? engine.error;
+  String? get lastRawReply => _lastRawReply;
   GolemProfile get golem => _activeChat?.profile ?? launchProfile;
 
   AppPhase get phase {
@@ -163,9 +165,15 @@ class AppController extends ChangeNotifier {
         cleaned = sanitizeReply(streamed).trim();
       }
 
-      final finalText = cleaned.isEmpty || looksLikePromptEcho(cleaned)
-          ? 'E06 · The golem could not form a clean reply. Try again.'
-          : cleaned;
+      final finalText = () {
+        if (cleaned.isNotEmpty && !looksLikePromptEcho(cleaned)) return cleaned;
+        // Cleaning can empty a perfectly good reply. Show the raw words rather
+        // than inventing an error the user has to debug.
+        final rawText = stripEmoji(streamed).trim();
+        if (rawText.isNotEmpty && !looksLikePromptEcho(rawText)) return rawText;
+        return 'E06 · The golem could not form a clean reply. Try again.';
+      }();
+      _lastRawReply = streamed.trim();
       await store.updateMessage(placeholder.id, finalText);
       _replaceMessage(placeholder.id, finalText);
     } catch (error) {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:golem/golem/golem_expression.dart';
 import 'package:golem/golem/golem_profile.dart';
 
 class GolemEyes {
@@ -227,10 +228,14 @@ class GolemPainter extends CustomPainter {
     required this.profile,
     required this.gaze,
     required this.blink,
+    this.expression = GolemExpression.idle,
     this.glowColor,
   });
 
   final GolemProfile profile;
+
+  /// Eye and tilt parameters for the current mood.
+  final GolemExpression expression;
 
   /// Soft halo painted beneath the body. Keeps the golem from looking like a
   /// flat sticker when it drifts. Defaults to a restrained violet that suits
@@ -256,10 +261,11 @@ class GolemPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
-    canvas.rotate(tilt);
+    canvas.rotate(tilt + expression.bodyTilt);
     canvas.scale(unit * squashX, unit * squashY);
 
     final glow = glowColor ?? const Color(0x80A78BFA);
+    final glowAlpha = (0.14 * expression.glow).clamp(0.0, 1.0);
     canvas.drawCircle(
       Offset.zero,
       unit * 1.2,
@@ -268,7 +274,7 @@ class GolemPainter extends CustomPainter {
           center: const Alignment(0, 0),
           radius: 1.2,
           colors: <Color>[
-            glow.withValues(alpha: 0.14),
+            glow.withValues(alpha: glowAlpha),
             glow.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromCircle(center: Offset.zero, radius: unit * 1.2)),
@@ -302,10 +308,37 @@ class GolemPainter extends CustomPainter {
     final gazeOffset = Offset(gaze.dx * 0.075, gaze.dy * 0.06);
 
     for (final eye in <Offset>[eyes.left, eyes.right]) {
+      final sideScale = identical(eye, eyes.left)
+          ? expression.leftScale
+          : expression.rightScale;
       canvas.save();
-      canvas.translate(eye.dx + gazeOffset.dx, eye.dy + gazeOffset.dy);
-      canvas.scale(1, blinkScale);
-      canvas.drawPath(eyePath, eyePaint);
+      canvas.translate(
+        eye.dx + gazeOffset.dx,
+        eye.dy + gazeOffset.dy + expression.eyeLift,
+      );
+      canvas.scale(
+        expression.eyeWidth,
+        blinkScale * expression.eyeHeight * sideScale,
+      );
+      if (expression.eyeArc > 0.01) {
+        final r = eyes.radius;
+        final crescent = Path()
+          ..moveTo(-r, r * 0.12)
+          ..quadraticBezierTo(0, -r * 1.5, r, r * 0.12)
+          ..quadraticBezierTo(0, -r * 0.55, -r, r * 0.12)
+          ..close();
+        canvas.drawPath(crescent, eyePaint);
+        canvas.drawPath(
+          eyePath,
+          Paint()
+            ..color = profile.eyeColor.withValues(
+              alpha: 1 - expression.eyeArc,
+            )
+            ..isAntiAlias = true,
+        );
+      } else {
+        canvas.drawPath(eyePath, eyePaint);
+      }
       canvas.restore();
     }
 
@@ -319,6 +352,7 @@ class GolemPainter extends CustomPainter {
         oldDelegate.profile.color != profile.color ||
         oldDelegate.gaze != gaze ||
         oldDelegate.blink != blink ||
+        oldDelegate.expression != expression ||
         oldDelegate.glowColor != glowColor;
   }
 }

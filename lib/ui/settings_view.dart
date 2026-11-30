@@ -65,7 +65,8 @@ class SettingsView extends ConsumerWidget {
           ),
           ListTile(
             title: const Text('Uninstall model'),
-            subtitle: const Text('Frees about 345 MB. You can install it again.'),
+            subtitle:
+                const Text('Frees about 1.6 GB. You can install it again.'),
             onTap: () async {
               final confirmed = await _confirm(
                 context,
@@ -93,10 +94,20 @@ class SettingsView extends ConsumerWidget {
             },
           ),
           const Divider(height: 26),
+          _SectionLabel('Diagnostics'),
+          ListTile(
+            title: const Text('Last raw reply'),
+            subtitle: Text(
+              app.lastRawReply ?? 'Nothing yet',
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Divider(height: 26),
           _SectionLabel('About'),
           const ListTile(
             title: Text('Golem'),
-            subtitle: Text('Version 0.1.0'),
+            subtitle: Text('Version 0.1.6'),
           ),
           ListTile(
             title: const Text('Privacy'),
@@ -117,7 +128,7 @@ class SettingsView extends ConsumerWidget {
   };
 
   static String _modelStatus(EngineStatus status) => switch (status) {
-    EngineStatus.ready => 'Qwen3 0.6B · installed',
+    EngineStatus.ready => 'Qwen2.5 1.5B · installed',
     EngineStatus.installing => 'Downloading…',
     EngineStatus.warming => 'Waking up…',
     EngineStatus.needsInstall => 'Not installed',

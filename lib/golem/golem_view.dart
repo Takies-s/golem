@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:golem/golem/golem_expression.dart';
 import 'package:golem/golem/golem_painter.dart';
 import 'package:golem/golem/golem_profile.dart';
 
@@ -11,11 +12,13 @@ class GolemView extends StatefulWidget {
     required this.profile,
     this.size = 156,
     this.animate = true,
+    this.mood = GolemMood.idle,
   });
 
   final GolemProfile profile;
   final double size;
   final bool animate;
+  final GolemMood mood;
 
   @override
   State<GolemView> createState() => _GolemViewState();
@@ -27,6 +30,9 @@ class _GolemViewState extends State<GolemView>
   late final AnimationController _blink;
   late final AnimationController _gazeController;
   late final CurvedAnimation _gazeCurve;
+  late final AnimationController _expression;
+  late GolemExpression _expressionFrom;
+  late GolemExpression _expressionTo;
   late final double _phase;
   late final math.Random _random;
   Timer? _blinkTimer;
@@ -57,6 +63,12 @@ class _GolemViewState extends State<GolemView>
       parent: _gazeController,
       curve: Curves.easeInOut,
     );
+    _expressionFrom = GolemExpression.forMood(widget.mood);
+    _expressionTo = _expressionFrom;
+    _expression = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
     _gazeController.addListener(() {
       _gaze = _gazeValue;
     });
@@ -70,9 +82,19 @@ class _GolemViewState extends State<GolemView>
   Offset get _gazeValue =>
       Offset.lerp(_gazeFrom, _gazeTo, _gazeCurve.value) ?? Offset.zero;
 
+  GolemExpression get _currentExpression => _expressionFrom.lerp(
+    _expressionTo,
+    Curves.easeInOut.transform(_expression.value),
+  );
+
   @override
   void didUpdateWidget(GolemView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.mood != oldWidget.mood) {
+      _expressionFrom = _currentExpression;
+      _expressionTo = GolemExpression.forMood(widget.mood);
+      _expression.forward(from: 0);
+    }
     if (widget.animate == oldWidget.animate) return;
     if (widget.animate) {
       _float.repeat();
@@ -157,6 +179,7 @@ class _GolemViewState extends State<GolemView>
     _float.dispose();
     _blink.dispose();
     _gazeController.dispose();
+    _expression.dispose();
     super.dispose();
   }
 
@@ -171,6 +194,7 @@ class _GolemViewState extends State<GolemView>
           _float,
           _blink,
           _gazeController,
+          _expression,
         ]),
         builder: (context, _) {
           final t = animate ? _float.value * math.pi * 2 + _phase : _phase;
@@ -190,6 +214,14 @@ class _GolemViewState extends State<GolemView>
           final blink = widget.animate
               ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
               : 0.0;
+          final expression = _currentExpression;
+          final moodGaze = switch (widget.mood) {
+            GolemMood.curious => const Offset(0, 0.45),
+            GolemMood.thinking => const Offset(0, -0.35),
+            GolemMood.sleepy => const Offset(0, 0.2),
+            _ => Offset.zero,
+          };
+          final gaze = _gaze + moodGaze;
 
           return Transform.translate(
             offset: Offset(dx, dy),
@@ -201,8 +233,9 @@ class _GolemViewState extends State<GolemView>
                   size: Size.square(widget.size),
                   painter: GolemPainter(
                     profile: widget.profile,
-                    gaze: _gaze,
+                    gaze: gaze,
                     blink: blink,
+                    expression: expression,
                   ),
                 ),
               ),

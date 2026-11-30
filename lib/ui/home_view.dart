@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/core/glyphs.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/data/models.dart';
+import 'package:golem/golem/golem_expression.dart';
 import 'package:golem/golem/golem_profile.dart';
 import 'package:golem/golem/golem_view.dart';
 import 'package:golem/state/app_controller.dart';
@@ -24,19 +27,56 @@ class _HomeViewState extends ConsumerState<HomeView> {
   final FocusNode _focus = FocusNode();
   final ScrollController _scroll = ScrollController();
   bool _hasText = false;
+  GolemMood _mood = GolemMood.idle;
+  Timer? _moodTimer;
+  Timer? _idleTimer;
+  DateTime _lastActivity = DateTime.now();
+
+  void _noteActivity() {
+    _lastActivity = DateTime.now();
+    if (_mood == GolemMood.sleepy && mounted) {
+      setState(() => _mood = GolemMood.idle);
+    }
+  }
+
+  void _setMood(GolemMood mood, {Duration? hold}) {
+    if (!mounted) return;
+    setState(() => _mood = mood);
+    _moodTimer?.cancel();
+    if (hold != null) {
+      _moodTimer = Timer(hold, () {
+        if (!mounted) return;
+        final sleepy = DateTime.now().difference(_lastActivity) >
+            const Duration(seconds: 60);
+        setState(() => _mood = sleepy ? GolemMood.sleepy : GolemMood.idle);
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _input.addListener(() {
       if (mounted && _hasText != _input.text.isNotEmpty) {
-        setState(() => _hasText = _input.text.isNotEmpty);
+        _hasText = _input.text.isNotEmpty;
+        _noteActivity();
+        _setMood(_hasText ? GolemMood.curious : GolemMood.idle);
+        setState(() {});
+      }
+    });
+    _idleTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted || _mood != GolemMood.idle) return;
+      if (DateTime.now().difference(_lastActivity) >
+          const Duration(seconds: 60)) {
+        setState(() => _mood = GolemMood.sleepy);
       }
     });
   }
 
   @override
   void dispose() {
+    _moodTimer?.cancel();
+    _idleTimer?.cancel();
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -81,6 +121,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
           previous.sending != next.sending ||
           previous.activeChat?.id != next.activeChat?.id;
       if (changed) _scrollToBottom();
+
+      final chatChanged = previous?.activeChat?.id != next.activeChat?.id;
+      final gotError = next.error != null && previous?.error == null;
+      final started = next.sending && previous?.sending != true;
+      final finished = previous?.sending == true && !next.sending;
+      if (chatChanged) {
+        _setMood(GolemMood.surprised, hold: const Duration(seconds: 1));
+      } else if (gotError) {
+        _setMood(GolemMood.confused, hold: const Duration(seconds: 2));
+      } else if (finished) {
+        _setMood(GolemMood.happy, hold: const Duration(milliseconds: 1100));
+      } else if (started) {
+        _setMood(GolemMood.thinking);
+      }
     });
 
     return Scaffold(
@@ -94,6 +148,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ? _EmptyState(
                       app: app,
                       animate: widget.animate,
+                      mood: _mood,
                       hidden: _hasText || app.sending,
                       onSuggestion: _useSuggestion,
                     )
@@ -103,6 +158,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       profile: app.golem,
                       sending: app.sending,
                       animate: widget.animate,
+                      mood: _mood,
                     ),
             ),
             _Composer(
@@ -181,6 +237,7 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState({
     required this.app,
     required this.animate,
+    required this.mood,
     required this.hidden,
     required this.onSuggestion,
   });
@@ -194,6 +251,7 @@ class _EmptyState extends StatelessWidget {
 
   final AppController app;
   final bool animate;
+  final GolemMood mood;
   final bool hidden;
   final ValueChanged<String> onSuggestion;
 
@@ -236,6 +294,7 @@ class _EmptyState extends StatelessWidget {
             profile: app.golem,
             size: 130,
             animate: animate,
+            mood: mood,
           ),
           const SizedBox(height: 6),
         ],
@@ -328,6 +387,7 @@ class _Conversation extends StatelessWidget {
     required this.profile,
     required this.sending,
     required this.animate,
+    required this.mood,
   });
 
   final ScrollController controller;
@@ -335,6 +395,7 @@ class _Conversation extends StatelessWidget {
   final GolemProfile profile;
   final bool sending;
   final bool animate;
+  final GolemMood mood;
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +423,7 @@ class _Conversation extends StatelessWidget {
                   streaming: sending && index == messages.length - 1,
                   showGolem: index == lastAssistantIndex,
                   animate: animate,
+                  mood: mood,
                 ),
         );
       },
@@ -406,6 +468,7 @@ class _AssistantMessage extends StatelessWidget {
     required this.streaming,
     required this.showGolem,
     required this.animate,
+    required this.mood,
   });
 
   final GolemProfile profile;
@@ -413,6 +476,7 @@ class _AssistantMessage extends StatelessWidget {
   final bool streaming;
   final bool showGolem;
   final bool animate;
+  final GolemMood mood;
 
   @override
   Widget build(BuildContext context) {
@@ -426,6 +490,7 @@ class _AssistantMessage extends StatelessWidget {
             profile: profile,
             size: 72,
             animate: animate,
+            mood: mood,
           ),
           const SizedBox(height: 10),
         ],
