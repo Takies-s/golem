@@ -1,7 +1,7 @@
 name: golem
 description: "An expression lab: a Tenmin-like talking blob for teaching AI models how to use a face."
 publish_to: "none"
-version: 2.0.1+8
+version: 2.1.0+9
 
 environment:
   sdk: ^3.14.0
@@ -28,7 +28,7 @@ flutter:
     - assets/art/background_dark.png
     - assets/art/logo.png
     - assets/art/blob_expression_sheet.png
-    - assets/art/call_screen_mockup.png
+    - assets/art/stage_mockup.png
   fonts:
     - family: InstrumentSans
       fonts:

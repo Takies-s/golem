@@ -31,6 +31,7 @@ class LabController extends ChangeNotifier {
   bool _callActive = false;
   bool _speechReady = false;
   bool _muted = false;
+  bool _holding = false;
   double _level = 0;
   String _heard = '';
   String _reply = '';
@@ -51,6 +52,7 @@ class LabController extends ChangeNotifier {
   bool get speaking => _state == LabState.speaking;
   bool get speechReady => _speechReady;
   bool get muted => _muted;
+  bool get holding => _holding;
   double get level => _level;
   String get heard => _heard;
   String get reply => _reply;
@@ -163,7 +165,20 @@ class LabController extends ChangeNotifier {
     _state = LabState.idle;
     _setFeeling(BlobFeeling.calm);
     notifyListeners();
-    await startListening();
+  }
+
+  /// Tenmin-style push-to-talk: hold the blob/screen to listen.
+  Future<void> holdStart() async {
+    _holding = true;
+    if (!_callActive) await startCall();
+    if (_callActive) await startListening();
+    notifyListeners();
+  }
+
+  Future<void> holdEnd() async {
+    _holding = false;
+    await stopListening();
+    notifyListeners();
   }
 
   Future<void> startListening() async {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/core/emotion.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/golem/blob_view.dart';
+import 'package:golem/golem/cursor_painter.dart';
 import 'package:golem/state/lab_controller.dart';
 import 'package:golem/state/settings_controller.dart';
 import 'package:golem/ui/settings_view.dart';
@@ -86,7 +87,12 @@ class _CallViewState extends ConsumerState<CallView>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
-                      _Orb(lab: lab, pulse: _pulse, motion: motion),
+                      Listener(
+                        onPointerDown: (_) => lab.holdStart(),
+                        onPointerUp: (_) => lab.holdEnd(),
+                        onPointerCancel: (_) => lab.holdEnd(),
+                        child: _Orb(lab: lab, pulse: _pulse, motion: motion),
+                      ),
                       const SizedBox(height: 26),
                       Text(
                         _status(lab),
@@ -129,45 +135,29 @@ class _CallViewState extends ConsumerState<CallView>
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-              child: lab.callActive
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: <Widget>[
-                        IconButton.filledTonal(
-                          tooltip: lab.muted ? 'Unmute' : 'Mute',
-                          icon: Icon(
-                            lab.muted ? Icons.mic_off : Icons.mic,
-                          ),
-                          iconSize: 26,
-                          onPressed: lab.toggleMute,
-                        ),
-                        IconButton.filled(
-                          tooltip: lab.listening ? 'Stop' : 'Talk',
-                          icon: const Icon(Icons.mic),
-                          iconSize: 30,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(72, 72),
-                          ),
-                          onPressed:
-                              lab.listening ? lab.stopListening : lab.startListening,
-                        ),
-                        IconButton.filledTonal(
-                          tooltip: 'End call',
-                          icon: const Icon(Icons.call_end),
-                          iconSize: 26,
-                          onPressed: lab.endCall,
-                        ),
-                      ],
-                    )
-                  : SizedBox(
-                      width: 220,
-                      child: FilledButton(
-                        onPressed: lab.speechReady ? lab.startCall : null,
-                        child: Text(
-                          lab.speechReady ? 'Start call' : 'Mic unavailable',
-                        ),
-                      ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: <Widget>[
+                  Text(
+                    lab.callActive ? 'Hold the blob to talk' : 'Hold the blob to begin',
+                    style: LabType.small.copyWith(color: palette.muted),
+                  ),
+                  if (lab.callActive) ...<Widget>[
+                    IconButton.filledTonal(
+                      tooltip: lab.muted ? 'Unmute' : 'Mute',
+                      icon: Icon(lab.muted ? Icons.mic_off : Icons.mic),
+                      iconSize: 24,
+                      onPressed: lab.toggleMute,
                     ),
+                    IconButton.filledTonal(
+                      tooltip: 'End call',
+                      icon: const Icon(Icons.call_end),
+                      iconSize: 24,
+                      onPressed: lab.endCall,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),
@@ -224,7 +214,7 @@ class _CallViewState extends ConsumerState<CallView>
   static String _status(LabController lab) {
     if (!lab.callActive) return 'Ready when you are';
     return switch (lab.state) {
-      LabState.idle => 'Tap to talk',
+      LabState.idle => 'Hold to talk',
       LabState.listening => 'Listening…',
       LabState.thinking => 'Thinking…',
       LabState.speaking => 'Speaking…',
@@ -237,7 +227,7 @@ class _CallViewState extends ConsumerState<CallView>
     }
     return switch (lab.state) {
       LabState.listening =>
-        lab.heard.isEmpty ? 'Go ahead, I’m listening.' : lab.heard,
+        lab.heard.isEmpty ? 'Listening while you hold…' : lab.heard,
       LabState.thinking => 'One moment…',
       LabState.speaking => lab.reply,
       LabState.idle =>
@@ -278,13 +268,21 @@ class _Orb extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
-              child: Center(
-                child: BlobView(
-                  feeling: lab.feeling,
-                  size: 186,
-                  animate: motion,
-                  color: palette.blob,
-                ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  CursorView(
+                    size: 250,
+                    animate: motion,
+                    color: palette.accent,
+                  ),
+                  BlobView(
+                    feeling: lab.feeling,
+                    size: 186,
+                    animate: motion,
+                    color: palette.blob,
+                  ),
+                ],
               ),
             ),
           );
