@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golem/core/emotion.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/golem/blob_painter.dart';
-import 'package:golem/golem/cursor_painter.dart';
 
 void main() {
   testWidgets('blob paints every feeling without error', (tester) async {
@@ -29,12 +28,5 @@ void main() {
     }
   });
 
-  testWidgets('orbiting cursor paints without error', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: Center(child: CursorView(size: 200))),
-      ),
-    );
-    expect(tester.takeException(), isNull);
-  });
+
 }

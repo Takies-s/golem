@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:golem/core/emotion.dart';
 
-/// Eye/body parameters for one feeling. Everything is drawn with the two
-/// filled eyes and a slight body tilt — no mouth, no emoji, no sound.
+/// Eye/body parameters for one feeling. The body barely moves — the eyes do
+/// all the acting: each one can rotate, stretch and lift independently.
 @immutable
 class BlobFace {
   const BlobFace({
@@ -12,8 +12,14 @@ class BlobFace {
     this.eyeWidth = 1.0,
     this.eyeArc = 0.0,
     this.eyeLift = 0.0,
-    this.leftSquint = 1.0,
-    this.rightSquint = 1.0,
+    this.leftRotate = 0.0,
+    this.rightRotate = 0.0,
+    this.leftScaleX = 1.0,
+    this.leftScaleY = 1.0,
+    this.rightScaleX = 1.0,
+    this.rightScaleY = 1.0,
+    this.leftLift = 0.0,
+    this.rightLift = 0.0,
     this.tilt = 0.0,
     this.glow = 1.0,
   });
@@ -22,8 +28,14 @@ class BlobFace {
   final double eyeWidth;
   final double eyeArc;
   final double eyeLift;
-  final double leftSquint;
-  final double rightSquint;
+  final double leftRotate;
+  final double rightRotate;
+  final double leftScaleX;
+  final double leftScaleY;
+  final double rightScaleX;
+  final double rightScaleY;
+  final double leftLift;
+  final double rightLift;
   final double tilt;
   final double glow;
 
@@ -32,20 +44,25 @@ class BlobFace {
   static BlobFace forFeeling(BlobFeeling feeling) => switch (feeling) {
     BlobFeeling.calm => const BlobFace(),
     BlobFeeling.listening => const BlobFace(
-      eyeHeight: 0.96,
+      eyeHeight: 0.94,
       eyeWidth: 1.08,
       glow: 1.25,
     ),
     BlobFeeling.thinking => const BlobFace(
-      eyeHeight: 0.78,
-      eyeWidth: 0.96,
-      eyeLift: -0.02,
+      leftRotate: -0.18,
+      rightRotate: 0.12,
+      leftScaleY: 0.72,
+      rightScaleY: 0.9,
+      leftLift: -0.03,
+      rightLift: 0.01,
       tilt: 0.035,
       glow: 1.45,
     ),
     BlobFeeling.speaking => const BlobFace(
-      eyeHeight: 0.95,
-      eyeWidth: 1.03,
+      leftScaleY: 0.92,
+      rightScaleY: 1.05,
+      leftRotate: 0.08,
+      rightRotate: -0.06,
       tilt: 0.015,
       glow: 1.2,
     ),
@@ -55,63 +72,83 @@ class BlobFace {
       glow: 1.2,
     ),
     BlobFeeling.curious => const BlobFace(
-      eyeHeight: 1.16,
-      eyeWidth: 0.94,
-      eyeLift: -0.03,
+      leftScaleY: 1.32,
+      rightScaleY: 0.88,
+      leftRotate: -0.12,
+      rightRotate: 0.18,
+      leftLift: -0.04,
+      rightLift: 0.02,
       tilt: -0.02,
     ),
     BlobFeeling.surprised => const BlobFace(
-      eyeHeight: 1.28,
-      eyeWidth: 1.14,
-      eyeLift: -0.04,
+      eyeHeight: 1.36,
+      eyeWidth: 1.18,
+      leftLift: -0.05,
+      rightLift: -0.05,
       tilt: -0.03,
       glow: 1.3,
     ),
     BlobFeeling.confused => const BlobFace(
-      eyeHeight: 0.92,
-      leftSquint: 0.45,
+      leftScaleY: 0.42,
+      leftRotate: -0.22,
+      rightScaleY: 1.0,
+      rightRotate: 0.06,
+      leftLift: 0.02,
       tilt: 0.07,
     ),
     BlobFeeling.sad => const BlobFace(
-      eyeHeight: 0.72,
-      eyeLift: 0.04,
-      leftSquint: 0.8,
-      rightSquint: 0.8,
+      leftRotate: 0.25,
+      rightRotate: -0.25,
+      leftScaleY: 0.72,
+      rightScaleY: 0.72,
+      eyeLift: 0.05,
       tilt: 0.06,
       glow: 0.8,
     ),
     BlobFeeling.annoyed => const BlobFace(
-      eyeHeight: 0.7,
-      leftSquint: 0.55,
-      rightSquint: 0.55,
+      leftScaleY: 0.55,
+      rightScaleY: 0.55,
+      leftRotate: -0.08,
+      rightRotate: -0.08,
       tilt: -0.04,
       glow: 0.9,
     ),
     BlobFeeling.proud => const BlobFace(
-      eyeHeight: 0.88,
       eyeArc: 0.35,
+      eyeHeight: 0.9,
       eyeLift: -0.03,
+      leftRotate: -0.1,
+      rightRotate: -0.1,
       tilt: -0.05,
       glow: 1.35,
     ),
     BlobFeeling.tired => const BlobFace(
-      eyeHeight: 0.32,
-      eyeWidth: 1.05,
+      eyeHeight: 0.3,
+      eyeWidth: 1.06,
+      leftLift: 0.03,
+      rightLift: 0.03,
       tilt: 0.05,
       glow: 0.7,
     ),
   };
 
   BlobFace lerp(BlobFace other, double t) {
+    double mix(double a, double b) => a + (b - a) * t;
     return BlobFace(
-      eyeHeight: eyeHeight + (other.eyeHeight - eyeHeight) * t,
-      eyeWidth: eyeWidth + (other.eyeWidth - eyeWidth) * t,
-      eyeArc: eyeArc + (other.eyeArc - eyeArc) * t,
-      eyeLift: eyeLift + (other.eyeLift - eyeLift) * t,
-      leftSquint: leftSquint + (other.leftSquint - leftSquint) * t,
-      rightSquint: rightSquint + (other.rightSquint - rightSquint) * t,
-      tilt: tilt + (other.tilt - tilt) * t,
-      glow: glow + (other.glow - glow) * t,
+      eyeHeight: mix(eyeHeight, other.eyeHeight),
+      eyeWidth: mix(eyeWidth, other.eyeWidth),
+      eyeArc: mix(eyeArc, other.eyeArc),
+      eyeLift: mix(eyeLift, other.eyeLift),
+      leftRotate: mix(leftRotate, other.leftRotate),
+      rightRotate: mix(rightRotate, other.rightRotate),
+      leftScaleX: mix(leftScaleX, other.leftScaleX),
+      leftScaleY: mix(leftScaleY, other.leftScaleY),
+      rightScaleX: mix(rightScaleX, other.rightScaleX),
+      rightScaleY: mix(rightScaleY, other.rightScaleY),
+      leftLift: mix(leftLift, other.leftLift),
+      rightLift: mix(rightLift, other.rightLift),
+      tilt: mix(tilt, other.tilt),
+      glow: mix(glow, other.glow),
     );
   }
 
@@ -122,8 +159,14 @@ class BlobFace {
       other.eyeWidth == eyeWidth &&
       other.eyeArc == eyeArc &&
       other.eyeLift == eyeLift &&
-      other.leftSquint == leftSquint &&
-      other.rightSquint == rightSquint &&
+      other.leftRotate == leftRotate &&
+      other.rightRotate == rightRotate &&
+      other.leftScaleX == leftScaleX &&
+      other.leftScaleY == leftScaleY &&
+      other.rightScaleX == rightScaleX &&
+      other.rightScaleY == rightScaleY &&
+      other.leftLift == leftLift &&
+      other.rightLift == rightLift &&
       other.tilt == tilt &&
       other.glow == glow;
 
@@ -133,8 +176,14 @@ class BlobFace {
     eyeWidth,
     eyeArc,
     eyeLift,
-    leftSquint,
-    rightSquint,
+    leftRotate,
+    rightRotate,
+    leftScaleX,
+    leftScaleY,
+    rightScaleX,
+    rightScaleY,
+    leftLift,
+    rightLift,
     tilt,
     glow,
   );
@@ -222,18 +271,31 @@ class BlobPainter extends CustomPainter {
     final blinkScale = (1 - blink * 0.94).clamp(0.04, 1.0);
     final gazeOffset = Offset(gaze.dx * 0.05, gaze.dy * 0.045);
 
-    for (final eye in <({double x, double squint})>[
-      (x: -0.22, squint: feeling.leftSquint),
-      (x: 0.22, squint: feeling.rightSquint),
+    for (final eye in <({double x, double rotate, double sx, double sy, double lift})>[
+      (
+        x: -0.22,
+        rotate: feeling.leftRotate,
+        sx: feeling.leftScaleX,
+        sy: feeling.leftScaleY,
+        lift: feeling.leftLift,
+      ),
+      (
+        x: 0.22,
+        rotate: feeling.rightRotate,
+        sx: feeling.rightScaleX,
+        sy: feeling.rightScaleY,
+        lift: feeling.rightLift,
+      ),
     ]) {
       canvas.save();
       canvas.translate(
         eye.x + gazeOffset.dx,
-        -0.04 + feeling.eyeLift + gazeOffset.dy,
+        -0.04 + feeling.eyeLift + eye.lift + gazeOffset.dy,
       );
+      canvas.rotate(eye.rotate);
       canvas.scale(
-        feeling.eyeWidth,
-        blinkScale * feeling.eyeHeight * eye.squint,
+        feeling.eyeWidth * eye.sx,
+        blinkScale * feeling.eyeHeight * eye.sy,
       );
       if (feeling.eyeArc > 0.01) {
         final crescent = Path()

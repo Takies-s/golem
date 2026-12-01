@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golem/core/emotion.dart';
 import 'package:golem/core/theme.dart';
 import 'package:golem/golem/blob_view.dart';
-import 'package:golem/golem/cursor_painter.dart';
 import 'package:golem/state/lab_controller.dart';
 import 'package:golem/state/settings_controller.dart';
 import 'package:golem/ui/settings_view.dart';
@@ -268,21 +267,13 @@ class _Orb extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  CursorView(
-                    size: 250,
-                    animate: motion,
-                    color: palette.accent,
-                  ),
-                  BlobView(
-                    feeling: lab.feeling,
-                    size: 186,
-                    animate: motion,
-                    color: palette.blob,
-                  ),
-                ],
+              child: Center(
+                child: BlobView(
+                  feeling: lab.feeling,
+                  size: 186,
+                  animate: motion,
+                  color: palette.blob,
+                ),
               ),
             ),
           );
