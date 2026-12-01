@@ -1,0 +1,47 @@
+name: golem
+description: "An expression lab: a Tenmin-like talking blob for teaching AI models how to use a face."
+publish_to: "none"
+version: 0.1.1+2
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_edge_ai: ^2.8.0
+  flutter_edge_ai_litertlm: ^1.22.1
+  flutter_riverpod: ^2.6.1
+  flutter_tts: ^4.2.5
+  shared_preferences: ^2.5.3
+  speech_to_text: ^7.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/art/background_light.png
+    - assets/art/background_dark.png
+    - assets/art/logo.png
+    - assets/art/blob_expression_sheet.png
+    - assets/art/call_screen_mockup.png
+  fonts:
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans.ttf
+          weight: 700
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic

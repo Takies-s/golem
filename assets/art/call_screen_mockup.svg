@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<rect width="1024" height="1024" fill="#EAF6FF"/>
+<defs>
+  <linearGradient id="vg" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#6D5EF8"/>
+    <stop offset="100%" stop-color="#C9BCFF"/>
+  </linearGradient>
+  <radialGradient id="softViolet" cx="50%" cy="50%" r="50%" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#6D5EF8" stop-opacity="0.10"/>
+    <stop offset="100%" stop-color="#6D5EF8" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="softAccent" cx="50%" cy="50%" r="50%" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#A99BFF" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#A99BFF" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<circle cx="512.0" cy="512.0" r="300" fill="#A99BFF" opacity="0.20"/><ellipse cx="512.00" cy="530.00" rx="178.50" ry="225.75" fill="url(#vg)"/>
+<circle cx="302.00" cy="530.00" r="52.50" fill="url(#vg)"/>
+<circle cx="722.00" cy="530.00" r="52.50" fill="url(#vg)"/>
+<rect x="421.70" y="377.75" width="50.40" height="105.00" rx="25.20" ry="25.20" fill="#FFFFFF"/>
+<rect x="551.90" y="377.75" width="50.40" height="105.00" rx="25.20" ry="25.20" fill="#FFFFFF"/></svg>

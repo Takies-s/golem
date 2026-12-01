@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:golem/core/emotion.dart';
+import 'package:golem/golem/blob_painter.dart';
+
+class BlobView extends StatefulWidget {
+  const BlobView({
+    super.key,
+    required this.feeling,
+    this.size = 180,
+    this.animate = true,
+    this.color = const Color(0xFF6D5EF8),
+  });
+
+  final BlobFeeling feeling;
+  final double size;
+  final bool animate;
+  final Color color;
+
+  @override
+  State<BlobView> createState() => _BlobViewState();
+}
+
+class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
+  late final AnimationController _float;
+  late final AnimationController _blink;
+  late final AnimationController _gazeController;
+  late final CurvedAnimation _gazeCurve;
+  late final AnimationController _face;
+  late final double _phase;
+  late final math.Random _random;
+  late BlobFace _faceFrom;
+  late BlobFace _faceTo;
+  Timer? _blinkTimer;
+  Timer? _doubleBlinkTimer;
+  Timer? _wanderTimer;
+  Offset _gazeFrom = Offset.zero;
+  Offset _gazeTo = Offset.zero;
+  Offset _gaze = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _random = math.Random(0x5102BEEF);
+    _phase = math.pi * 0.3;
+    _float = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 6400),
+    );
+    _blink = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 210),
+    );
+    _gazeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 640),
+    );
+    _gazeCurve = CurvedAnimation(parent: _gazeController, curve: Curves.easeInOut);
+    _gazeController.addListener(() {
+      _gaze = _gazeValue;
+    });
+    _faceFrom = BlobFace.forFeeling(widget.feeling);
+    _faceTo = _faceFrom;
+    _face = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    if (widget.animate) {
+      _float.repeat();
+      _scheduleBlink();
+      _scheduleWander();
+    }
+  }
+
+  Offset get _gazeValue =>
+      Offset.lerp(_gazeFrom, _gazeTo, _gazeCurve.value) ?? Offset.zero;
+
+  BlobFace get _currentFace => _faceFrom.lerp(
+    _faceTo,
+    Curves.easeInOut.transform(_face.value),
+  );
+
+  @override
+  void didUpdateWidget(BlobView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.feeling != oldWidget.feeling) {
+      _faceFrom = _currentFace;
+      _faceTo = BlobFace.forFeeling(widget.feeling);
+      _face.forward(from: 0);
+    }
+    if (widget.animate == oldWidget.animate) return;
+    if (widget.animate) {
+      _float.repeat();
+      _scheduleBlink();
+      _scheduleWander();
+    } else {
+      _stopIdle();
+    }
+  }
+
+  void _stopIdle() {
+    _float.stop();
+    _blinkTimer?.cancel();
+    _doubleBlinkTimer?.cancel();
+    _wanderTimer?.cancel();
+    _blink.value = 0;
+    _gazeController.reset();
+    _gazeFrom = Offset.zero;
+    _gazeTo = Offset.zero;
+    _gaze = Offset.zero;
+  }
+
+  void _scheduleBlink() {
+    if (!widget.animate) return;
+    _blinkTimer?.cancel();
+    _blinkTimer = Timer(
+      Duration(milliseconds: 2200 + _random.nextInt(2800)),
+      () {
+        if (!mounted || !widget.animate) return;
+        _blink.forward(from: 0).whenComplete(() {
+          if (!mounted) return;
+          _blink.value = 0;
+          // An uneven double blink reads as more alive than a perfect rhythm.
+          if (_random.nextDouble() < 0.22) {
+            _doubleBlinkTimer?.cancel();
+            _doubleBlinkTimer = Timer(const Duration(milliseconds: 140), () {
+              if (!mounted || !widget.animate) return;
+              _blink.forward(from: 0).whenComplete(() {
+                if (!mounted) return;
+                _blink.value = 0;
+                _scheduleBlink();
+              });
+            });
+          } else {
+            _scheduleBlink();
+          }
+        });
+      },
+    );
+  }
+
+  void _scheduleWander() {
+    if (!widget.animate) return;
+    _wanderTimer?.cancel();
+    _wanderTimer = Timer(
+      Duration(milliseconds: 2000 + _random.nextInt(2600)),
+      () {
+        if (!mounted || !widget.animate) return;
+        _gazeFrom = _gazeValue;
+        _gazeTo = Offset(
+          (_random.nextDouble() * 2 - 1) * 0.55,
+          (_random.nextDouble() * 2 - 1) * 0.3,
+        );
+        _gazeController.forward(from: 0);
+        _scheduleWander();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _blinkTimer?.cancel();
+    _doubleBlinkTimer?.cancel();
+    _wanderTimer?.cancel();
+    _float.dispose();
+    _blink.dispose();
+    _gazeController.dispose();
+    _face.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final animate = widget.animate && !reduceMotion;
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: Listenable.merge(<Listenable>[_float, _blink, _gazeController, _face]),
+        builder: (context, _) {
+          final t = animate ? _float.value * math.pi * 2 + _phase : _phase;
+          final dx = animate ? math.sin(t * 0.6) * widget.size * 0.008 : 0.0;
+          final dy = animate
+              ? math.sin(t) * widget.size * 0.014
+              : 0.0;
+          final blink = animate
+              ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
+              : 0.0;
+          final moodGaze = switch (widget.feeling) {
+            BlobFeeling.listening => const Offset(0, -0.16),
+            BlobFeeling.thinking => const Offset(0, -0.28),
+            BlobFeeling.curious => const Offset(0, 0.22),
+            BlobFeeling.tired => const Offset(0, 0.3),
+            _ => Offset.zero,
+          };
+          final breathe = animate ? 1 + math.sin(t * 0.8) * 0.012 : 1.0;
+
+          return Transform.scale(
+            scale: breathe,
+            child: Transform.translate(
+            offset: Offset(dx, dy),
+            child: CustomPaint(
+              size: Size.square(widget.size),
+              painter: BlobPainter(
+                feeling: _currentFace,
+                gaze: _gaze + moodGaze,
+                blink: blink,
+                color: widget.color,
+              ),
+            ),
+          ),
+          );
+        },
+      ),
+    );
+  }
+}
