@@ -262,8 +262,13 @@ class BlobPainter extends CustomPainter {
     final eyePaint = Paint()..color = eyeColor;
     final capsule = _capsule(0.16, 0.40);
     final blinkScale = (1 - blink * 0.94).clamp(0.04, 1.0);
-    final gazeOffset = Offset(gaze.dx * 0.13, gaze.dy * 0.11);
+    final gx = gaze.dx.clamp(-1.0, 1.0);
+    final gy = gaze.dy.clamp(-1.0, 1.0);
 
+    // Eyes live on the surface of a sphere, not a flat disc. Turning the gaze
+    // moves them around the ball; foreshortening and the clip make them hug it.
+    canvas.save();
+    canvas.clipPath(_body);
     for (final eye in <({double x, double rotate, double sx, double sy, double lift})>[
       (
         x: -0.22,
@@ -280,15 +285,24 @@ class BlobPainter extends CustomPainter {
         lift: feeling.rightLift,
       ),
     ]) {
+      final theta = eye.x + gx * 0.95;
+      final phi = gy * 0.85;
+      final cosPhi = math.cos(phi);
+      final z = math.cos(theta) * cosPhi;
+      if (z <= 0.04) continue;
+      final fore = z.clamp(0.26, 1.0);
+      final px = math.sin(theta) * cosPhi;
+      final py = math.sin(phi);
+
       canvas.save();
       canvas.translate(
-        eye.x + gazeOffset.dx,
-        -0.04 + feeling.eyeLift + eye.lift + gazeOffset.dy,
+        px * 0.94,
+        -0.02 + py * 0.92 + feeling.eyeLift + eye.lift,
       );
-      canvas.rotate(eye.rotate + gaze.dx * 0.22 - gaze.dy * 0.08);
+      canvas.rotate(eye.rotate - theta * 0.22);
       canvas.scale(
-        feeling.eyeWidth * eye.sx,
-        blinkScale * feeling.eyeHeight * eye.sy,
+        feeling.eyeWidth * eye.sx * fore,
+        blinkScale * feeling.eyeHeight * eye.sy * fore,
       );
       if (feeling.eyeArc > 0.01) {
         final crescent = Path()
@@ -308,6 +322,7 @@ class BlobPainter extends CustomPainter {
       }
       canvas.restore();
     }
+    canvas.restore();
 
     canvas.restore();
   }

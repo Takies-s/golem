@@ -1,7 +1,7 @@
 name: golem
 description: "An expression lab: a Tenmin-like talking blob for teaching AI models how to use a face."
 publish_to: "none"
-version: 2.3.0+11
+version: 2.4.0+12
 
 environment:
   sdk: ^3.14.0
