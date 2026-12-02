@@ -1,7 +1,7 @@
 name: golem
 description: "An expression lab: a Tenmin-like talking blob for teaching AI models how to use a face."
 publish_to: "none"
-version: 2.4.1+13
+version: 2.5.0+14
 
 environment:
   sdk: ^3.14.0
@@ -14,7 +14,7 @@ dependencies:
   flutter_riverpod: ^2.6.1
   flutter_tts: ^4.2.5
   shared_preferences: ^2.5.3
-  speech_to_text: ^7.5.0
+  transcribe_cpp: ^0.1.4
 
 dev_dependencies:
   flutter_test:
