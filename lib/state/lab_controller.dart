@@ -171,6 +171,8 @@ class LabController extends ChangeNotifier {
   Future<void> holdStart() async {
     _holding = true;
     if (!_callActive) await startCall();
+    // The finger may have lifted while the mic was still starting.
+    if (!_holding) return;
     if (_callActive) await startListening();
     notifyListeners();
   }
@@ -178,11 +180,16 @@ class LabController extends ChangeNotifier {
   Future<void> holdEnd() async {
     _holding = false;
     await stopListening();
+    if (_state == LabState.listening) {
+      await _speech.stop();
+      _state = LabState.idle;
+      _setFeeling(BlobFeeling.calm);
+    }
     notifyListeners();
   }
 
   Future<void> startListening() async {
-    if (!_callActive || !_speechReady || _muted) return;
+    if (!_holding || !_callActive || !_speechReady || _muted) return;
     if (_state != LabState.idle) return;
     await _tts.stop();
     _heard = '';
@@ -198,8 +205,8 @@ class LabController extends ChangeNotifier {
       },
       listenOptions: SpeechListenOptions(
         partialResults: true,
-        listenFor: const Duration(seconds: 12),
-        pauseFor: const Duration(seconds: 1),
+        listenFor: const Duration(seconds: 20),
+        pauseFor: const Duration(seconds: 6),
         cancelOnError: false,
       ),
     );
@@ -219,6 +226,12 @@ class LabController extends ChangeNotifier {
       _state = LabState.idle;
       _setFeeling(BlobFeeling.calm);
       notifyListeners();
+      // The phone ended the session on silence. Keep listening while held.
+      if (_holding) {
+        Timer(const Duration(milliseconds: 250), () {
+          if (_holding && _state == LabState.idle) startListening();
+        });
+      }
       return;
     }
     await _respond(words);
@@ -285,6 +298,11 @@ class LabController extends ChangeNotifier {
         notifyListeners();
       }
     });
+    if (_holding) {
+      Timer(const Duration(milliseconds: 400), () {
+        if (_holding && _state == LabState.idle) startListening();
+      });
+    }
     notifyListeners();
   }
 
