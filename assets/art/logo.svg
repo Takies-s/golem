@@ -14,8 +14,6 @@
     <stop offset="100%" stop-color="#A99BFF" stop-opacity="0"/>
   </radialGradient>
 </defs>
-<ellipse cx="512.00" cy="530.00" rx="190.40" ry="240.80" fill="url(#vg)"/>
-<circle cx="288.00" cy="530.00" r="56.00" fill="url(#vg)"/>
-<circle cx="736.00" cy="530.00" r="56.00" fill="url(#vg)"/>
-<rect x="415.68" y="367.60" width="53.76" height="112.00" rx="26.88" ry="26.88" fill="#FFFFFF"/>
-<rect x="554.56" y="367.60" width="53.76" height="112.00" rx="26.88" ry="26.88" fill="#FFFFFF"/></svg>
+<ellipse cx="512.00" cy="530.00" rx="201.25" ry="230.00" fill="url(#vg)"/>
+<rect x="422.30" y="427.65" width="52.90" height="135.70" rx="26.45" ry="26.45" fill="#FFFFFF"/>
+<rect x="548.80" y="427.65" width="52.90" height="135.70" rx="26.45" ry="26.45" fill="#FFFFFF"/></svg>

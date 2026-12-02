@@ -149,10 +149,12 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
       () {
         if (!mounted || !widget.animate) return;
         _gazeFrom = _gazeValue;
-        _gazeTo = Offset(
-          (_random.nextDouble() * 2 - 1) * 0.55,
-          (_random.nextDouble() * 2 - 1) * 0.3,
-        );
+        _gazeTo = _random.nextDouble() < 0.2
+            ? Offset.zero
+            : Offset(
+                (_random.nextDouble() * 2 - 1) * 0.85,
+                (_random.nextDouble() * 2 - 1) * 0.7,
+              );
         _gazeController.forward(from: 0);
         _scheduleWander();
       },
@@ -189,10 +191,11 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
               ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
               : 0.0;
           final moodGaze = switch (widget.feeling) {
-            BlobFeeling.listening => const Offset(0, -0.16),
-            BlobFeeling.thinking => const Offset(0, -0.28),
-            BlobFeeling.curious => const Offset(0, 0.22),
-            BlobFeeling.tired => const Offset(0, 0.3),
+            BlobFeeling.listening => const Offset(0, -0.4),
+            BlobFeeling.thinking => const Offset(-0.35, -0.45),
+            BlobFeeling.curious => const Offset(0.35, 0.45),
+            BlobFeeling.surprised => const Offset(0, -0.55),
+            BlobFeeling.tired => const Offset(0, 0.5),
             _ => Offset.zero,
           };
           final breathe = animate ? 1 + math.sin(t * 0.8) * 0.012 : 1.0;

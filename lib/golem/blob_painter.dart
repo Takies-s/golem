@@ -72,7 +72,7 @@ class BlobFace {
       glow: 1.2,
     ),
     BlobFeeling.curious => const BlobFace(
-      leftScaleY: 1.32,
+      leftScaleY: 1.55,
       rightScaleY: 0.88,
       leftRotate: -0.12,
       rightRotate: 0.18,
@@ -81,8 +81,8 @@ class BlobFace {
       tilt: -0.02,
     ),
     BlobFeeling.surprised => const BlobFace(
-      eyeHeight: 1.36,
-      eyeWidth: 1.18,
+      eyeHeight: 1.7,
+      eyeWidth: 1.5,
       leftLift: -0.05,
       rightLift: -0.05,
       tilt: -0.03,
@@ -203,16 +203,9 @@ class BlobPainter extends CustomPainter {
   final Color color;
 
   static final Path _body = Path()
-    ..moveTo(0, -1)
-    ..cubicTo(0.55, -1, 0.92, -0.72, 0.96, -0.35)
-    ..cubicTo(1.02, -0.12, 1.14, 0.02, 1.05, 0.2)
-    ..cubicTo(0.96, 0.38, 0.8, 0.44, 0.65, 0.54)
-    ..cubicTo(0.48, 0.88, 0.2, 1, 0, 1)
-    ..cubicTo(-0.2, 1, -0.48, 0.88, -0.65, 0.54)
-    ..cubicTo(-0.8, 0.44, -0.96, 0.38, -1.05, 0.2)
-    ..cubicTo(-1.14, 0.02, -1.02, -0.12, -0.96, -0.35)
-    ..cubicTo(-0.92, -0.72, -0.55, -1, 0, -1)
-    ..close();
+    ..addOval(
+      Rect.fromCenter(center: Offset.zero, width: 2.0, height: 1.92),
+    );
 
   static Path _capsule(double w, double h) {
     return Path()
@@ -267,9 +260,9 @@ class BlobPainter extends CustomPainter {
         ? const Color(0xFF000000)
         : const Color(0xFFFFFFFF);
     final eyePaint = Paint()..color = eyeColor;
-    final capsule = _capsule(0.13, 0.31);
+    final capsule = _capsule(0.16, 0.40);
     final blinkScale = (1 - blink * 0.94).clamp(0.04, 1.0);
-    final gazeOffset = Offset(gaze.dx * 0.05, gaze.dy * 0.045);
+    final gazeOffset = Offset(gaze.dx * 0.13, gaze.dy * 0.11);
 
     for (final eye in <({double x, double rotate, double sx, double sy, double lift})>[
       (
@@ -292,7 +285,7 @@ class BlobPainter extends CustomPainter {
         eye.x + gazeOffset.dx,
         -0.04 + feeling.eyeLift + eye.lift + gazeOffset.dy,
       );
-      canvas.rotate(eye.rotate);
+      canvas.rotate(eye.rotate + gaze.dx * 0.22 - gaze.dy * 0.08);
       canvas.scale(
         feeling.eyeWidth * eye.sx,
         blinkScale * feeling.eyeHeight * eye.sy,
