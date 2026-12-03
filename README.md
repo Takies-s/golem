@@ -1,17 +1,10 @@
-# golem
+# Golem
 
-A new Flutter project.
+An expression lab: a Tenmin- and Lumo-inspired talking ball for testing on-device AI expressions and voice interaction.
 
-## Getting Started
+## Download
 
-This project is a starting point for a Flutter application.
+- **[Download Latest APK (arm64-v8a)](https://github.com/Takies-s/golem/releases/latest/download/golem-arm64-v8a.apk)**
+- **[View All Releases](https://github.com/Takies-s/golem/releases)**
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The direct download link above always points to the newest `v*` release automatically published by GitHub Actions.
