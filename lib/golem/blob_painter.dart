@@ -323,7 +323,7 @@ class BlobPainter extends CustomPainter {
         ? const Color(0xFF000000)
         : const Color(0xFFFFFFFF);
     final eyePaint = Paint()..color = eyeColor;
-    final capsule = _capsule(0.17, 0.42);
+    final capsule = _capsule(0.20, 0.48);
     final blinkScale = (1 - blink * 0.94).clamp(0.04, 1.0);
     final gx = gaze.dx.clamp(-1.0, 1.0);
     final gy = gaze.dy.clamp(-1.0, 1.0);
@@ -339,7 +339,7 @@ class BlobPainter extends CustomPainter {
           double lidAngle,
         })>[
           (
-            x: -0.24,
+            x: -0.25,
             rotate: feeling.leftRotate,
             sx: feeling.leftScaleX,
             sy: feeling.leftScaleY,
@@ -347,7 +347,7 @@ class BlobPainter extends CustomPainter {
             lidAngle: feeling.lidAngle,
           ),
           (
-            x: 0.24,
+            x: 0.25,
             rotate: feeling.rightRotate,
             sx: feeling.rightScaleX,
             sy: feeling.rightScaleY,
@@ -378,28 +378,28 @@ class BlobPainter extends CustomPainter {
       );
 
       if (feeling.topLid > 0.01 || feeling.bottomLid > 0.01) {
-        final topY = -0.23 + feeling.topLid.clamp(0.0, 0.85) * 0.42;
-        final botY = 0.23 - feeling.bottomLid.clamp(0.0, 0.85) * 0.42;
-        final slope = math.tan(eye.lidAngle) * 0.18;
+        final topY = -0.26 + feeling.topLid.clamp(0.0, 0.85) * 0.48;
+        final botY = 0.26 - feeling.bottomLid.clamp(0.0, 0.85) * 0.48;
+        final slope = math.tan(eye.lidAngle) * 0.20;
         final lidClip = Path()
-          ..moveTo(-0.18, topY - slope)
-          ..lineTo(0.18, topY + slope)
-          ..lineTo(0.18, botY)
-          ..lineTo(-0.18, botY)
+          ..moveTo(-0.20, topY - slope)
+          ..lineTo(0.20, topY + slope)
+          ..lineTo(0.20, botY)
+          ..lineTo(-0.20, botY)
           ..close();
         canvas.clipPath(lidClip);
       }
 
       if (feeling.eyeArc > 0.01) {
         final happyArc = Path()
-          ..moveTo(-0.095, 0.04)
-          ..quadraticBezierTo(0, -0.18, 0.095, 0.04);
+          ..moveTo(-0.105, 0.04)
+          ..quadraticBezierTo(0, -0.20, 0.105, 0.04);
         final arcPaint = Paint()
           ..color = eyeColor.withValues(
             alpha: feeling.eyeArc >= 0.85 ? 1.0 : feeling.eyeArc,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.095
+          ..strokeWidth = 0.105
           ..strokeCap = StrokeCap.round
           ..isAntiAlias = true;
         canvas.drawPath(happyArc, arcPaint);
