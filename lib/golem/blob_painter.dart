@@ -228,17 +228,49 @@ class BlobPainter extends CustomPainter {
     required this.gaze,
     required this.blink,
     this.color = const Color(0xFF6D5EF8),
+    this.wobble = 0.0,
+    this.wobbleAmp = 1.0,
   });
 
   final BlobFace feeling;
   final Offset gaze;
   final double blink;
   final Color color;
+  final double wobble;
+  final double wobbleAmp;
 
-  static final Path _body = Path()
-    ..addOval(
-      Rect.fromCenter(center: Offset.zero, width: 2.0, height: 1.92),
-    );
+  /// Liquid body outline. Integer harmonics of [phase] keep the loop
+  /// seamless; the radial ripple stays subtle so the ball reads as soft,
+  /// not melty.
+  static Path _bodyPath(double phase, double amp) {
+    const segments = 32;
+    Offset point(int i) {
+      final theta = i / segments * 2 * math.pi;
+      final w =
+          1.0 +
+          amp *
+              (0.020 * math.sin(2 * theta + 2 * phase) +
+                  0.012 * math.sin(3 * theta - 3 * phase + 1.2) +
+                  0.007 * math.sin(5 * theta + 4 * phase + 2.1));
+      return Offset(math.cos(theta) * w, math.sin(theta) * 0.96 * w);
+    }
+
+    final path = Path();
+    final start = point(0);
+    final next = point(1);
+    path.moveTo((start.dx + next.dx) / 2, (start.dy + next.dy) / 2);
+    for (var i = 1; i <= segments; i++) {
+      final c = point(i);
+      final n = point(i + 1);
+      path.quadraticBezierTo(
+        c.dx,
+        c.dy,
+        (c.dx + n.dx) / 2,
+        (c.dy + n.dy) / 2,
+      );
+    }
+    return path..close();
+  }
 
   static Path _capsule(double w, double h) {
     return Path()
@@ -287,11 +319,12 @@ class BlobPainter extends CustomPainter {
       colors: <Color>[top, color, bottom],
       stops: const <double>[0.0, 0.52, 1.0],
     ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.2));
-    canvas.drawPath(_body, Paint()..shader = shader);
+    final body = _bodyPath(wobble, wobbleAmp);
+    canvas.drawPath(body, Paint()..shader = shader);
 
     // Subtle, wide top-left sheen and soft bottom rim clipped to the ball.
     canvas.save();
-    canvas.clipPath(_body);
+    canvas.clipPath(body);
     canvas.drawCircle(
       const Offset(-0.28, -0.45),
       0.95,
@@ -426,5 +459,7 @@ class BlobPainter extends CustomPainter {
       oldDelegate.feeling != feeling ||
       oldDelegate.gaze != gaze ||
       oldDelegate.blink != blink ||
-      oldDelegate.color != color;
+      oldDelegate.color != color ||
+      oldDelegate.wobble != wobble ||
+      oldDelegate.wobbleAmp != wobbleAmp;
 }

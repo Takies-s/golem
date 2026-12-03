@@ -49,6 +49,19 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
   Offset _gazeFrom = Offset.zero;
   Offset _gazeTo = Offset.zero;
   Offset _gaze = Offset.zero;
+  double _smoothLevel = 0;
+
+  // Gentle overshoot so face morphs land with a little life instead of
+  // parking dead-center.
+  static const Curve _faceCurve = Cubic(0.3, 1.27, 0.42, 1.0);
+
+  // Blinks close fast and reopen slower; a symmetric sine reads mechanical.
+  static double _blinkShape(double t) {
+    const closeAt = 0.36;
+    if (t <= 0) return 0;
+    if (t < closeAt) return Curves.easeInSine.transform(t / closeAt);
+    return 1.0 - Curves.easeOutSine.transform((t - closeAt) / (1 - closeAt));
+  }
 
   static Offset _moodGazeFor(BlobFeeling feeling) => switch (feeling) {
     BlobFeeling.listening => const Offset(0, -0.18),
@@ -111,10 +124,8 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
   Offset get _gazeValue =>
       Offset.lerp(_gazeFrom, _gazeTo, _gazeCurve.value) ?? Offset.zero;
 
-  BlobFace get _currentFace => _faceFrom.lerp(
-    _faceTo,
-    Curves.easeOutCubic.transform(_face.value),
-  );
+  BlobFace get _currentFace =>
+      _faceFrom.lerp(_faceTo, _faceCurve.transform(_face.value));
 
   Offset get _currentMoodGaze =>
       Offset.lerp(
@@ -171,6 +182,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     _gazeFrom = Offset.zero;
     _gazeTo = Offset.zero;
     _gaze = Offset.zero;
+    _smoothLevel = 0;
   }
 
   void _scheduleBlink() {
@@ -252,19 +264,27 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
         ]),
         builder: (context, _) {
           // Integer harmonics of 2*pi ensure seamless looping with zero snap.
+          // Layered harmonics keep the drift from reading as a single sine.
           final t = animate ? _float.value * math.pi * 2 : 0.0;
           final dx = animate
-              ? math.sin(t + _phase) * widget.size * 0.012
+              ? (math.sin(t + _phase) * 0.012 +
+                        math.sin(t * 2 + _phase * 1.7) * 0.006) *
+                    widget.size
               : 0.0;
           final dy = animate
-              ? math.sin(t * 2 + _phase) * widget.size * 0.018
+              ? (math.sin(t * 2 + _phase) * 0.018 +
+                        math.cos(t * 3 + _phase * 0.6) * 0.005) *
+                    widget.size
               : 0.0;
-          final idleTilt = animate ? math.sin(t + _phase) * 0.014 : 0.0;
-          final blink = animate
-              ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
+          final idleTilt = animate
+              ? math.sin(t + _phase) * 0.014 +
+                    math.sin(t * 2 + _phase * 1.3) * 0.006
               : 0.0;
+          final blink = animate ? _blinkShape(_blink.value) : 0.0;
           final breathe = animate ? 1.0 + math.sin(t * 2) * 0.014 : 1.0;
 
+          _smoothLevel +=
+              (widget.level.clamp(0.0, 1.0) - _smoothLevel) * 0.35;
           final pressT = Curves.easeOut.transform(_press.value);
           final st = _speak.value * math.pi * 2;
           final vsyncSpeak = animate && widget.speaking
@@ -272,7 +292,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
                     .clamp(0.0, 1.0)
               : 0.0;
           final speakBounce =
-              math.max(vsyncSpeak, widget.level.clamp(0.0, 1.0)) *
+              math.max(vsyncSpeak, _smoothLevel) *
               (animate && widget.speaking ? 0.045 : 0.0);
           final blinkSquash = blink * 0.014;
           final scaleX =
@@ -313,6 +333,8 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
                   gaze: _gaze + _currentMoodGaze,
                   blink: blink,
                   color: widget.color,
+                  wobble: t,
+                  wobbleAmp: 1.0 + speakBounce * 5.0 + pressT * 1.5,
                 ),
               ),
             ),

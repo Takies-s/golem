@@ -36,7 +36,7 @@ BlobFeeling? parseFeeling(String text) {
     if (feeling.id == word) return feeling;
   }
   return switch (word) {
-    'joy' || ' glad' || 'excited' => BlobFeeling.happy,
+    'joy' || 'glad' || 'excited' => BlobFeeling.happy,
     'wondering' || 'interested' => BlobFeeling.curious,
     'shocked' || 'wow' => BlobFeeling.surprised,
     'angry' || 'mad' => BlobFeeling.annoyed,
