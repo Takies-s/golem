@@ -49,118 +49,120 @@ class _CallViewState extends ConsumerState<CallView>
         ),
         child: SafeArea(
           child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    'Golem',
-                    style: LabType.wordmark.copyWith(color: palette.fg),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Faces',
-                    icon: const Icon(Icons.face_outlined),
-                    color: palette.muted,
-                    onPressed: () => _showFaces(context, lab),
-                  ),
-                  IconButton(
-                    tooltip: 'Settings',
-                    icon: const Icon(Icons.tune),
-                    color: palette.muted,
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SettingsView(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      'Golem',
+                      style: LabType.wordmark.copyWith(color: palette.fg),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Faces',
+                      icon: const Icon(Icons.face_outlined),
+                      color: palette.muted,
+                      onPressed: () => _showFaces(context, lab),
+                    ),
+                    IconButton(
+                      tooltip: 'Settings',
+                      icon: const Icon(Icons.tune),
+                      color: palette.muted,
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SettingsView(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Listener(
-                        onPointerDown: (_) => lab.holdStart(),
-                        onPointerUp: (_) => lab.holdEnd(),
-                        onPointerCancel: (_) => lab.holdEnd(),
-                        child: _Orb(lab: lab, pulse: _pulse, motion: motion),
-                      ),
-                      const SizedBox(height: 26),
-                      Text(
-                        _status(lab),
-                        style: LabType.display.copyWith(color: palette.fg),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Text(
-                          _body(lab),
-                          style: LabType.body.copyWith(color: palette.muted),
-                          textAlign: TextAlign.center,
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Listener(
+                          onPointerDown: (_) => lab.holdStart(),
+                          onPointerUp: (_) => lab.holdEnd(),
+                          onPointerCancel: (_) => lab.holdEnd(),
+                          child: _Orb(lab: lab, pulse: _pulse, motion: motion),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'face: ${lab.feeling.id}',
-                        style: LabType.small.copyWith(color: palette.faint),
-                      ),
-                      if (lab.error != null) ...<Widget>[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 26),
+                        Text(
+                          _status(lab),
+                          style: LabType.display.copyWith(color: palette.fg),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 10),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 32),
                           child: Text(
-                            lab.error!,
-                            style: LabType.small.copyWith(
-                              color: const Color(0xFFE06A6A),
-                            ),
+                            _body(lab),
+                            style: LabType.body.copyWith(color: palette.muted),
                             textAlign: TextAlign.center,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'face: ${lab.feeling.id}',
+                          style: LabType.small.copyWith(color: palette.faint),
+                        ),
+                        if (lab.error != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            child: Text(
+                              lab.error!,
+                              style: LabType.small.copyWith(
+                                color: const Color(0xFFE06A6A),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: <Widget>[
-                  Text(
-                    lab.callActive ? 'Hold the blob to talk' : 'Hold the blob to begin',
-                    style: LabType.small.copyWith(color: palette.muted),
-                  ),
-                  if (lab.callActive) ...<Widget>[
-                    IconButton.filledTonal(
-                      tooltip: lab.muted ? 'Unmute' : 'Mute',
-                      icon: Icon(lab.muted ? Icons.mic_off : Icons.mic),
-                      iconSize: 24,
-                      onPressed: lab.toggleMute,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: <Widget>[
+                    Text(
+                      lab.callActive
+                          ? 'Hold the blob to talk'
+                          : 'Hold the blob to begin',
+                      style: LabType.small.copyWith(color: palette.muted),
                     ),
-                    IconButton.filledTonal(
-                      tooltip: 'End call',
-                      icon: const Icon(Icons.call_end),
-                      iconSize: 24,
-                      onPressed: lab.endCall,
-                    ),
+                    if (lab.callActive) ...<Widget>[
+                      IconButton.filledTonal(
+                        tooltip: lab.muted ? 'Unmute' : 'Mute',
+                        icon: Icon(lab.muted ? Icons.mic_off : Icons.mic),
+                        iconSize: 24,
+                        onPressed: lab.toggleMute,
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'End call',
+                        icon: const Icon(Icons.call_end),
+                        iconSize: 24,
+                        onPressed: lab.endCall,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -273,6 +275,9 @@ class _Orb extends StatelessWidget {
                   size: 186,
                   animate: motion,
                   color: palette.blob,
+                  holding: lab.holding,
+                  speaking: lab.speaking,
+                  level: lab.level,
                 ),
               ),
             ),
