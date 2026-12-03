@@ -333,8 +333,6 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
                   gaze: _gaze + _currentMoodGaze,
                   blink: blink,
                   color: widget.color,
-                  wobble: t,
-                  wobbleAmp: 1.0 + speakBounce * 5.0 + pressT * 1.5,
                 ),
               ),
             ),
