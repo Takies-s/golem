@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:golem/core/emotion.dart';
 
-/// Eye/body parameters for one feeling. The body barely moves — the eyes do
-/// all the acting: each one can rotate, stretch and lift independently.
+/// Eye/body parameters for one feeling. Inspired by Tenmin and Proton Lumo:
+/// the ball's eyes do the acting with independent stretch, tilt, and eyelids.
 @immutable
 class BlobFace {
   const BlobFace({
@@ -20,6 +20,9 @@ class BlobFace {
     this.rightScaleY = 1.0,
     this.leftLift = 0.0,
     this.rightLift = 0.0,
+    this.topLid = 0.0,
+    this.bottomLid = 0.0,
+    this.lidAngle = 0.0,
     this.tilt = 0.0,
     this.glow = 1.0,
   });
@@ -36,6 +39,9 @@ class BlobFace {
   final double rightScaleY;
   final double leftLift;
   final double rightLift;
+  final double topLid;
+  final double bottomLid;
+  final double lidAngle;
   final double tilt;
   final double glow;
 
@@ -44,90 +50,107 @@ class BlobFace {
   static BlobFace forFeeling(BlobFeeling feeling) => switch (feeling) {
     BlobFeeling.calm => const BlobFace(),
     BlobFeeling.listening => const BlobFace(
-      eyeHeight: 0.94,
-      eyeWidth: 1.08,
-      glow: 1.25,
+      eyeHeight: 1.04,
+      eyeWidth: 1.12,
+      leftRotate: -0.04,
+      rightRotate: 0.04,
+      glow: 1.3,
     ),
     BlobFeeling.thinking => const BlobFace(
-      leftRotate: -0.18,
+      leftRotate: -0.16,
       rightRotate: 0.12,
-      leftScaleY: 0.72,
-      rightScaleY: 0.9,
-      leftLift: -0.03,
+      leftScaleY: 0.76,
+      rightScaleY: 0.94,
+      leftLift: -0.04,
       rightLift: 0.01,
-      tilt: 0.035,
+      topLid: 0.18,
+      lidAngle: 0.12,
+      tilt: 0.045,
       glow: 1.45,
     ),
     BlobFeeling.speaking => const BlobFace(
-      leftScaleY: 0.92,
-      rightScaleY: 1.05,
-      leftRotate: 0.08,
+      leftScaleY: 0.96,
+      rightScaleY: 1.06,
+      leftRotate: 0.06,
       rightRotate: -0.06,
-      tilt: 0.015,
-      glow: 1.2,
+      bottomLid: 0.08,
+      tilt: 0.02,
+      glow: 1.25,
     ),
     BlobFeeling.happy => const BlobFace(
       eyeArc: 1.0,
-      eyeWidth: 1.06,
-      glow: 1.2,
-    ),
-    BlobFeeling.curious => const BlobFace(
-      leftScaleY: 1.55,
-      rightScaleY: 0.88,
-      leftRotate: -0.12,
-      rightRotate: 0.18,
-      leftLift: -0.04,
-      rightLift: 0.02,
-      tilt: -0.02,
-    ),
-    BlobFeeling.surprised => const BlobFace(
-      eyeHeight: 1.7,
-      eyeWidth: 1.5,
-      leftLift: -0.05,
-      rightLift: -0.05,
-      tilt: -0.03,
+      eyeWidth: 1.12,
+      eyeLift: -0.02,
       glow: 1.3,
     ),
+    BlobFeeling.curious => const BlobFace(
+      leftScaleY: 1.52,
+      leftScaleX: 1.10,
+      rightScaleY: 0.84,
+      leftRotate: -0.10,
+      rightRotate: 0.16,
+      leftLift: -0.05,
+      rightLift: 0.02,
+      tilt: -0.06,
+      glow: 1.15,
+    ),
+    BlobFeeling.surprised => const BlobFace(
+      eyeHeight: 1.65,
+      eyeWidth: 1.45,
+      leftLift: -0.06,
+      rightLift: -0.06,
+      tilt: -0.035,
+      glow: 1.4,
+    ),
     BlobFeeling.confused => const BlobFace(
-      leftScaleY: 0.42,
+      leftScaleY: 0.56,
       leftRotate: -0.22,
-      rightScaleY: 1.0,
-      rightRotate: 0.06,
-      leftLift: 0.02,
-      tilt: 0.07,
+      rightScaleY: 1.14,
+      rightRotate: 0.08,
+      leftLift: 0.03,
+      rightLift: -0.03,
+      topLid: 0.22,
+      lidAngle: 0.2,
+      tilt: 0.09,
     ),
     BlobFeeling.sad => const BlobFace(
-      leftRotate: 0.25,
-      rightRotate: -0.25,
-      leftScaleY: 0.72,
-      rightScaleY: 0.72,
-      eyeLift: 0.05,
-      tilt: 0.06,
-      glow: 0.8,
+      leftRotate: 0.14,
+      rightRotate: -0.14,
+      leftScaleY: 0.86,
+      rightScaleY: 0.86,
+      eyeLift: 0.06,
+      topLid: 0.34,
+      lidAngle: -0.42,
+      tilt: 0.065,
+      glow: 0.78,
     ),
     BlobFeeling.annoyed => const BlobFace(
-      leftScaleY: 0.55,
-      rightScaleY: 0.55,
-      leftRotate: -0.16,
-      rightRotate: 0.16,
-      tilt: -0.04,
+      leftScaleY: 0.82,
+      rightScaleY: 0.82,
+      leftRotate: -0.10,
+      rightRotate: 0.10,
+      topLid: 0.40,
+      lidAngle: 0.42,
+      tilt: -0.045,
       glow: 0.9,
     ),
     BlobFeeling.proud => const BlobFace(
       eyeHeight: 1.06,
-      eyeWidth: 1.06,
-      eyeLift: -0.05,
+      eyeWidth: 1.08,
+      eyeLift: -0.06,
       leftRotate: -0.06,
       rightRotate: 0.06,
-      tilt: -0.04,
-      glow: 1.35,
+      bottomLid: 0.22,
+      tilt: -0.05,
+      glow: 1.4,
     ),
     BlobFeeling.tired => const BlobFace(
-      eyeHeight: 0.3,
-      eyeWidth: 1.06,
-      leftLift: 0.03,
-      rightLift: 0.03,
-      tilt: 0.05,
+      eyeHeight: 0.90,
+      eyeWidth: 1.08,
+      eyeLift: 0.04,
+      topLid: 0.52,
+      lidAngle: -0.10,
+      tilt: 0.055,
       glow: 0.7,
     ),
   };
@@ -147,6 +170,9 @@ class BlobFace {
       rightScaleY: mix(rightScaleY, other.rightScaleY),
       leftLift: mix(leftLift, other.leftLift),
       rightLift: mix(rightLift, other.rightLift),
+      topLid: mix(topLid, other.topLid),
+      bottomLid: mix(bottomLid, other.bottomLid),
+      lidAngle: mix(lidAngle, other.lidAngle),
       tilt: mix(tilt, other.tilt),
       glow: mix(glow, other.glow),
     );
@@ -167,6 +193,9 @@ class BlobFace {
       other.rightScaleY == rightScaleY &&
       other.leftLift == leftLift &&
       other.rightLift == rightLift &&
+      other.topLid == topLid &&
+      other.bottomLid == bottomLid &&
+      other.lidAngle == lidAngle &&
       other.tilt == tilt &&
       other.glow == glow;
 
@@ -184,6 +213,9 @@ class BlobFace {
     rightScaleY,
     leftLift,
     rightLift,
+    topLid,
+    bottomLid,
+    lidAngle,
     tilt,
     glow,
   );
@@ -227,17 +259,17 @@ class BlobPainter extends CustomPainter {
     canvas.rotate(feeling.tilt);
     canvas.scale(unit, unit);
 
-    final glowAlpha = (0.18 * feeling.glow).clamp(0.0, 1.0);
+    final glowAlpha = (0.20 * feeling.glow).clamp(0.0, 1.0);
     canvas.drawCircle(
       Offset.zero,
-      1.28,
+      1.30,
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
             color.withValues(alpha: glowAlpha),
             color.withValues(alpha: 0.0),
           ],
-        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.28)),
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.30)),
     );
 
     final hsl = HSLColor.fromColor(color);
@@ -265,7 +297,7 @@ class BlobPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.25),
             Colors.white.withValues(alpha: 0.0),
           ],
         ).createShader(
@@ -278,7 +310,7 @@ class BlobPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.11),
             Colors.white.withValues(alpha: 0.0),
           ],
         ).createShader(
@@ -298,13 +330,21 @@ class BlobPainter extends CustomPainter {
     // Eyes live on the surface of a sphere. Horizontal foreshortening narrows
     // the capsule as it wraps toward the limb while preserving vertical height.
     for (final eye
-        in <({double x, double rotate, double sx, double sy, double lift})>[
+        in <({
+          double x,
+          double rotate,
+          double sx,
+          double sy,
+          double lift,
+          double lidAngle,
+        })>[
           (
             x: -0.24,
             rotate: feeling.leftRotate,
             sx: feeling.leftScaleX,
             sy: feeling.leftScaleY,
             lift: feeling.leftLift,
+            lidAngle: feeling.lidAngle,
           ),
           (
             x: 0.24,
@@ -312,6 +352,7 @@ class BlobPainter extends CustomPainter {
             sx: feeling.rightScaleX,
             sy: feeling.rightScaleY,
             lift: feeling.rightLift,
+            lidAngle: -feeling.lidAngle,
           ),
         ]) {
       final theta = eye.x + gx * 0.85;
@@ -335,6 +376,20 @@ class BlobPainter extends CustomPainter {
         feeling.eyeWidth * eye.sx * foreX,
         blinkScale * feeling.eyeHeight * eye.sy * foreY,
       );
+
+      if (feeling.topLid > 0.01 || feeling.bottomLid > 0.01) {
+        final topY = -0.22 + feeling.topLid.clamp(0.0, 0.85) * 0.40;
+        final botY = 0.22 - feeling.bottomLid.clamp(0.0, 0.85) * 0.40;
+        final slope = math.tan(eye.lidAngle) * 0.18;
+        final lidClip = Path()
+          ..moveTo(-0.18, topY - slope)
+          ..lineTo(0.18, topY + slope)
+          ..lineTo(0.18, botY)
+          ..lineTo(-0.18, botY)
+          ..close();
+        canvas.clipPath(lidClip);
+      }
+
       if (feeling.eyeArc > 0.01) {
         final crescent = Path()
           ..moveTo(-0.085, 0.02)

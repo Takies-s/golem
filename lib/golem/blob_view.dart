@@ -50,11 +50,11 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
   Offset _gaze = Offset.zero;
 
   static Offset _moodGazeFor(BlobFeeling feeling) => switch (feeling) {
-    BlobFeeling.listening => const Offset(0, -0.35),
-    BlobFeeling.thinking => const Offset(-0.35, -0.42),
-    BlobFeeling.curious => const Offset(0.32, 0.35),
-    BlobFeeling.surprised => const Offset(0, -0.48),
-    BlobFeeling.tired => const Offset(0, 0.45),
+    BlobFeeling.listening => const Offset(0, -0.32),
+    BlobFeeling.thinking => const Offset(-0.38, -0.44),
+    BlobFeeling.curious => const Offset(0.36, 0.28),
+    BlobFeeling.surprised => const Offset(0, -0.46),
+    BlobFeeling.tired => const Offset(0, 0.42),
     _ => Offset.zero,
   };
 
@@ -65,19 +65,20 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     _phase = math.pi * 0.3;
     _float = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 6400),
+      duration: const Duration(milliseconds: 5600),
     );
     _blink = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 140),
     );
+    // Snappy Lumo/Tenmin-style saccades instead of slow linear drift.
     _gazeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 640),
+      duration: const Duration(milliseconds: 230),
     );
     _gazeCurve = CurvedAnimation(
       parent: _gazeController,
-      curve: Curves.easeInOut,
+      curve: Curves.easeOutBack,
     );
     _gazeController.addListener(() {
       _gaze = _gazeValue;
@@ -88,11 +89,11 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     _moodGazeTo = _moodGazeFrom;
     _face = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: const Duration(milliseconds: 380),
     );
     _press = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 160),
       value: widget.holding ? 1.0 : 0.0,
     );
     if (widget.animate) {
@@ -107,14 +108,14 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
 
   BlobFace get _currentFace => _faceFrom.lerp(
     _faceTo,
-    Curves.easeInOut.transform(_face.value),
+    Curves.easeOutBack.transform(_face.value),
   );
 
   Offset get _currentMoodGaze =>
       Offset.lerp(
         _moodGazeFrom,
         _moodGazeTo,
-        Curves.easeInOut.transform(_face.value),
+        Curves.easeOutCubic.transform(_face.value),
       ) ??
       Offset.zero;
 
@@ -161,16 +162,15 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     if (!widget.animate) return;
     _blinkTimer?.cancel();
     _blinkTimer = Timer(
-      Duration(milliseconds: 2200 + _random.nextInt(2800)),
+      Duration(milliseconds: 1900 + _random.nextInt(2600)),
       () {
         if (!mounted || !widget.animate) return;
         _blink.forward(from: 0).whenComplete(() {
           if (!mounted || !widget.animate) return;
           _blink.value = 0;
-          // An uneven double blink reads as more alive than a perfect rhythm.
-          if (_random.nextDouble() < 0.22) {
+          if (_random.nextDouble() < 0.28) {
             _doubleBlinkTimer?.cancel();
-            _doubleBlinkTimer = Timer(const Duration(milliseconds: 130), () {
+            _doubleBlinkTimer = Timer(const Duration(milliseconds: 115), () {
               if (!mounted || !widget.animate) return;
               _blink.forward(from: 0).whenComplete(() {
                 if (!mounted || !widget.animate) return;
@@ -190,15 +190,15 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     if (!widget.animate) return;
     _wanderTimer?.cancel();
     _wanderTimer = Timer(
-      Duration(milliseconds: 2000 + _random.nextInt(2600)),
+      Duration(milliseconds: 1100 + _random.nextInt(1900)),
       () {
         if (!mounted || !widget.animate) return;
         _gazeFrom = _gazeValue;
-        _gazeTo = _random.nextDouble() < 0.2
+        _gazeTo = _random.nextDouble() < 0.25
             ? Offset.zero
             : Offset(
-                (_random.nextDouble() * 2 - 1) * 0.8,
-                (_random.nextDouble() * 2 - 1) * 0.65,
+                (_random.nextDouble() * 2 - 1) * 0.82,
+                (_random.nextDouble() * 2 - 1) * 0.62,
               );
         _gazeController.forward(from: 0);
         _scheduleWander();
@@ -237,25 +237,47 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
           // Integer harmonics of 2*pi ensure seamless looping with zero snap.
           final t = animate ? _float.value * math.pi * 2 : 0.0;
           final dx = animate
-              ? math.sin(t + _phase) * widget.size * 0.014
+              ? math.sin(t + _phase) * widget.size * 0.018
               : 0.0;
           final dy = animate
-              ? math.sin(t * 2 + _phase) * widget.size * 0.022
+              ? math.sin(t * 2 + _phase) * widget.size * 0.028
               : 0.0;
+          final idleTilt = animate ? math.sin(t + _phase) * 0.022 : 0.0;
           final blink = animate
               ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
               : 0.0;
-          final breathe = animate ? 1.0 + math.sin(t * 2) * 0.015 : 1.0;
+          final breathe = animate ? 1.0 + math.sin(t * 2) * 0.018 : 1.0;
 
           final pressT = Curves.easeOut.transform(_press.value);
           final speakBounce = animate && widget.speaking
-              ? widget.level.clamp(0.0, 1.0) * 0.045
+              ? widget.level.clamp(0.0, 1.0) * 0.055
               : 0.0;
-          final blinkSquash = blink * 0.015;
+          final blinkSquash = blink * 0.018;
           final scaleX =
-              breathe * (1.0 + pressT * 0.04 - speakBounce * 0.45 + blinkSquash);
+              breathe * (1.0 + pressT * 0.045 - speakBounce * 0.45 + blinkSquash);
           final scaleY =
-              breathe * (1.0 - pressT * 0.04 + speakBounce - blinkSquash);
+              breathe * (1.0 - pressT * 0.045 + speakBounce - blinkSquash);
+
+          final face = _currentFace;
+          final liveFace = BlobFace(
+            eyeHeight: face.eyeHeight * (1.0 + speakBounce * 0.6),
+            eyeWidth: face.eyeWidth,
+            eyeArc: face.eyeArc,
+            eyeLift: face.eyeLift,
+            leftRotate: face.leftRotate,
+            rightRotate: face.rightRotate,
+            leftScaleX: face.leftScaleX,
+            leftScaleY: face.leftScaleY,
+            rightScaleX: face.rightScaleX,
+            rightScaleY: face.rightScaleY,
+            leftLift: face.leftLift,
+            rightLift: face.rightLift,
+            topLid: face.topLid,
+            bottomLid: face.bottomLid,
+            lidAngle: face.lidAngle,
+            tilt: face.tilt + idleTilt,
+            glow: face.glow,
+          );
 
           return Transform.scale(
             scaleX: scaleX,
@@ -265,7 +287,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
               child: CustomPaint(
                 size: Size.square(widget.size),
                 painter: BlobPainter(
-                  feeling: _currentFace,
+                  feeling: liveFace,
                   gaze: _gaze + _currentMoodGaze,
                   blink: blink,
                   color: widget.color,
