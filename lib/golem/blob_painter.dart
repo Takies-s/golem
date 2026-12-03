@@ -50,108 +50,109 @@ class BlobFace {
   static BlobFace forFeeling(BlobFeeling feeling) => switch (feeling) {
     BlobFeeling.calm => const BlobFace(),
     BlobFeeling.listening => const BlobFace(
-      eyeHeight: 1.04,
-      eyeWidth: 1.10,
-      leftRotate: -0.04,
-      rightRotate: 0.04,
-      glow: 1.25,
+      eyeHeight: 1.08,
+      eyeWidth: 1.16,
+      leftRotate: -0.05,
+      rightRotate: 0.05,
+      glow: 1.28,
     ),
     BlobFeeling.thinking => const BlobFace(
-      leftRotate: -0.14,
-      rightRotate: 0.10,
-      leftScaleY: 0.78,
-      rightScaleY: 0.94,
-      leftLift: -0.03,
-      rightLift: 0.01,
-      topLid: 0.16,
-      lidAngle: 0.10,
-      tilt: 0.04,
+      leftRotate: -0.18,
+      rightRotate: 0.12,
+      leftScaleY: 0.65,
+      rightScaleY: 1.05,
+      leftLift: -0.02,
+      rightLift: -0.04,
+      topLid: 0.24,
+      lidAngle: 0.14,
+      tilt: 0.05,
       glow: 1.4,
     ),
     BlobFeeling.speaking => const BlobFace(
       leftScaleY: 0.96,
-      rightScaleY: 1.05,
-      leftRotate: 0.05,
-      rightRotate: -0.05,
-      bottomLid: 0.06,
-      tilt: 0.015,
-      glow: 1.2,
+      rightScaleY: 1.06,
+      leftRotate: 0.06,
+      rightRotate: -0.06,
+      bottomLid: 0.10,
+      tilt: 0.02,
+      glow: 1.25,
     ),
     BlobFeeling.happy => const BlobFace(
       eyeArc: 1.0,
-      eyeWidth: 1.10,
+      eyeWidth: 1.12,
       eyeLift: -0.02,
-      glow: 1.25,
+      glow: 1.3,
     ),
     BlobFeeling.curious => const BlobFace(
-      leftScaleY: 1.42,
-      leftScaleX: 1.08,
-      rightScaleY: 0.86,
+      leftScaleY: 1.52,
+      leftScaleX: 1.14,
+      rightScaleY: 0.78,
       leftRotate: -0.08,
-      rightRotate: 0.14,
-      leftLift: -0.04,
+      rightRotate: 0.18,
+      leftLift: -0.06,
       rightLift: 0.02,
-      tilt: -0.05,
-      glow: 1.15,
+      tilt: -0.07,
+      glow: 1.2,
     ),
     BlobFeeling.surprised => const BlobFace(
-      eyeHeight: 1.48,
-      eyeWidth: 1.32,
-      leftLift: -0.04,
-      rightLift: -0.04,
-      tilt: -0.03,
-      glow: 1.35,
+      eyeHeight: 1.56,
+      eyeWidth: 1.38,
+      leftLift: -0.05,
+      rightLift: -0.05,
+      tilt: -0.035,
+      glow: 1.4,
     ),
     BlobFeeling.confused => const BlobFace(
-      leftScaleY: 0.58,
-      leftRotate: -0.20,
-      rightScaleY: 1.10,
-      rightRotate: 0.06,
-      leftLift: 0.02,
-      rightLift: -0.02,
-      topLid: 0.20,
-      lidAngle: 0.18,
-      tilt: 0.075,
+      leftScaleY: 0.45,
+      leftRotate: -0.24,
+      rightScaleY: 1.22,
+      rightScaleX: 1.08,
+      rightRotate: 0.08,
+      leftLift: 0.03,
+      rightLift: -0.04,
+      topLid: 0.25,
+      lidAngle: 0.22,
+      tilt: 0.09,
     ),
     BlobFeeling.sad => const BlobFace(
-      leftRotate: 0.12,
-      rightRotate: -0.12,
-      leftScaleY: 0.88,
-      rightScaleY: 0.88,
-      eyeLift: 0.05,
-      topLid: 0.32,
-      lidAngle: -0.38,
-      tilt: 0.055,
-      glow: 0.8,
+      leftRotate: 0.16,
+      rightRotate: -0.16,
+      leftScaleY: 0.86,
+      rightScaleY: 0.86,
+      eyeLift: 0.06,
+      topLid: 0.38,
+      lidAngle: -0.45,
+      tilt: 0.07,
+      glow: 0.78,
     ),
     BlobFeeling.annoyed => const BlobFace(
-      leftScaleY: 0.84,
-      rightScaleY: 0.84,
-      leftRotate: -0.08,
-      rightRotate: 0.08,
-      topLid: 0.38,
-      lidAngle: 0.38,
-      tilt: -0.04,
+      leftScaleY: 0.82,
+      rightScaleY: 0.82,
+      leftRotate: -0.12,
+      rightRotate: 0.12,
+      topLid: 0.44,
+      lidAngle: 0.45,
+      tilt: -0.05,
       glow: 0.9,
     ),
     BlobFeeling.proud => const BlobFace(
-      eyeHeight: 1.04,
-      eyeWidth: 1.06,
+      eyeHeight: 1.08,
+      eyeWidth: 1.10,
       eyeLift: -0.05,
-      leftRotate: -0.05,
-      rightRotate: 0.05,
-      bottomLid: 0.20,
-      tilt: -0.045,
-      glow: 1.35,
+      leftRotate: -0.06,
+      rightRotate: 0.06,
+      bottomLid: 0.30,
+      tilt: -0.05,
+      glow: 1.38,
     ),
     BlobFeeling.tired => const BlobFace(
       eyeHeight: 0.90,
-      eyeWidth: 1.06,
-      eyeLift: 0.03,
-      topLid: 0.50,
-      lidAngle: -0.08,
-      tilt: 0.045,
-      glow: 0.72,
+      eyeWidth: 1.08,
+      eyeLift: 0.04,
+      topLid: 0.58,
+      lidAngle: -0.10,
+      tilt: 0.055,
+      glow: 0.7,
     ),
   };
 
@@ -390,20 +391,19 @@ class BlobPainter extends CustomPainter {
       }
 
       if (feeling.eyeArc > 0.01) {
-        final crescent = Path()
-          ..moveTo(-0.085, 0.02)
-          ..quadraticBezierTo(0, -0.25, 0.085, 0.02)
-          ..quadraticBezierTo(0, -0.09, -0.085, 0.02)
-          ..close();
-        if (feeling.eyeArc >= 0.85) {
-          canvas.drawPath(crescent, eyePaint);
-        } else {
-          canvas.drawPath(
-            crescent,
-            Paint()
-              ..color = eyeColor.withValues(alpha: feeling.eyeArc)
-              ..isAntiAlias = true,
-          );
+        final happyArc = Path()
+          ..moveTo(-0.095, 0.04)
+          ..quadraticBezierTo(0, -0.18, 0.095, 0.04);
+        final arcPaint = Paint()
+          ..color = eyeColor.withValues(
+            alpha: feeling.eyeArc >= 0.85 ? 1.0 : feeling.eyeArc,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.095
+          ..strokeCap = StrokeCap.round
+          ..isAntiAlias = true;
+        canvas.drawPath(happyArc, arcPaint);
+        if (feeling.eyeArc < 0.85) {
           canvas.drawPath(
             capsule,
             Paint()

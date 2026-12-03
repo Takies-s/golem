@@ -86,7 +86,7 @@ class LabController extends ChangeNotifier {
         _notify();
       }
     });
-    _levelTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+    _levelTimer = Timer.periodic(const Duration(milliseconds: 8), (_) {
       if (_state != LabState.listening && _state != LabState.speaking) {
         if (_level != 0) {
           _level = 0;
