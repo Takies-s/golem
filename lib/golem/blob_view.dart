@@ -36,6 +36,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
   late final CurvedAnimation _gazeCurve;
   late final AnimationController _face;
   late final AnimationController _press;
+  late final AnimationController _speak;
   late final double _phase;
   late final math.Random _random;
   late BlobFace _faceFrom;
@@ -95,8 +96,13 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 180),
       value: widget.holding ? 1.0 : 0.0,
     );
+    _speak = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
     if (widget.animate) {
       _float.repeat();
+      if (widget.speaking) _speak.repeat();
       _scheduleBlink();
       _scheduleWander();
     }
@@ -135,6 +141,15 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
         _press.reverse();
       }
     }
+    if (widget.speaking != oldWidget.speaking ||
+        widget.animate != oldWidget.animate) {
+      if (widget.animate && widget.speaking) {
+        _speak.repeat();
+      } else {
+        _speak.stop();
+        _speak.value = 0;
+      }
+    }
     if (widget.animate == oldWidget.animate) return;
     if (widget.animate) {
       _float.repeat();
@@ -147,6 +162,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
 
   void _stopIdle() {
     _float.stop();
+    _speak.stop();
     _blinkTimer?.cancel();
     _doubleBlinkTimer?.cancel();
     _wanderTimer?.cancel();
@@ -215,6 +231,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     _gazeController.dispose();
     _face.dispose();
     _press.dispose();
+    _speak.dispose();
     super.dispose();
   }
 
@@ -231,6 +248,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
           _gazeController,
           _face,
           _press,
+          _speak,
         ]),
         builder: (context, _) {
           // Integer harmonics of 2*pi ensure seamless looping with zero snap.
@@ -248,9 +266,14 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
           final breathe = animate ? 1.0 + math.sin(t * 2) * 0.014 : 1.0;
 
           final pressT = Curves.easeOut.transform(_press.value);
-          final speakBounce = animate && widget.speaking
-              ? widget.level.clamp(0.0, 1.0) * 0.045
+          final st = _speak.value * math.pi * 2;
+          final vsyncSpeak = animate && widget.speaking
+              ? (0.45 + 0.35 * math.sin(st * 2) + 0.2 * math.cos(st * 3))
+                    .clamp(0.0, 1.0)
               : 0.0;
+          final speakBounce =
+              math.max(vsyncSpeak, widget.level.clamp(0.0, 1.0)) *
+              (animate && widget.speaking ? 0.045 : 0.0);
           final blinkSquash = blink * 0.014;
           final scaleX =
               breathe * (1.0 + pressT * 0.04 - speakBounce * 0.45 + blinkSquash);
