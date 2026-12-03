@@ -52,8 +52,8 @@ class BlobFace {
     BlobFeeling.listening => const BlobFace(
       eyeHeight: 1.08,
       eyeWidth: 1.16,
-      leftRotate: -0.05,
-      rightRotate: 0.05,
+      leftRotate: 0.05,
+      rightRotate: -0.05,
       glow: 1.28,
     ),
     BlobFeeling.thinking => const BlobFace(
@@ -95,8 +95,8 @@ class BlobFace {
       glow: 1.2,
     ),
     BlobFeeling.surprised => const BlobFace(
-      eyeHeight: 1.56,
-      eyeWidth: 1.38,
+      eyeHeight: 1.70,
+      eyeWidth: 1.42,
       leftLift: -0.05,
       rightLift: -0.05,
       tilt: -0.035,
@@ -115,8 +115,8 @@ class BlobFace {
       tilt: 0.09,
     ),
     BlobFeeling.sad => const BlobFace(
-      leftRotate: 0.16,
-      rightRotate: -0.16,
+      leftRotate: -0.18,
+      rightRotate: 0.18,
       leftScaleY: 0.86,
       rightScaleY: 0.86,
       eyeLift: 0.06,
@@ -126,11 +126,11 @@ class BlobFace {
       glow: 0.78,
     ),
     BlobFeeling.annoyed => const BlobFace(
-      leftScaleY: 0.82,
-      rightScaleY: 0.82,
+      leftScaleY: 0.72,
+      rightScaleY: 0.72,
       leftRotate: -0.12,
       rightRotate: 0.12,
-      topLid: 0.44,
+      topLid: 0.46,
       lidAngle: 0.45,
       tilt: -0.05,
       glow: 0.9,
@@ -235,6 +235,8 @@ class BlobPainter extends CustomPainter {
   final double blink;
   final Color color;
 
+  // Tenmin look: one clean ball, no bumps, no sheen. All the acting is in
+  // the eyes.
   static final Path _body = Path()
     ..addOval(
       Rect.fromCenter(center: Offset.zero, width: 2.0, height: 1.92),
@@ -273,57 +275,20 @@ class BlobPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.28)),
     );
 
-    final hsl = HSLColor.fromColor(color);
-    final top = hsl
-        .withLightness((hsl.lightness + 0.13).clamp(0, 1))
-        .toColor();
-    final bottom = hsl
-        .withHue((hsl.hue + 18) % 360)
-        .withLightness((hsl.lightness - 0.09).clamp(0, 1))
-        .toColor();
+    // Vertical violet gradient, darker on top: #6D5EF8 -> #C9BCFF in the
+    // Tenmin mockup, derived here from the palette color.
+    final bottom = Color.lerp(color, Colors.white, 0.60)!;
     final shader = LinearGradient(
-      begin: const Alignment(-0.7, -0.9),
-      end: const Alignment(0.8, 0.95),
-      colors: <Color>[top, color, bottom],
-      stops: const <double>[0.0, 0.52, 1.0],
-    ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.2));
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: <Color>[color, bottom],
+    ).createShader(const Rect.fromLTWH(-1.0, -0.96, 2.0, 1.92));
     canvas.drawPath(_body, Paint()..shader = shader);
 
-    // Subtle, wide top-left sheen and soft bottom rim clipped to the ball.
-    canvas.save();
-    canvas.clipPath(_body);
-    canvas.drawCircle(
-      const Offset(-0.28, -0.45),
-      0.95,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            Colors.white.withValues(alpha: 0.14),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-        ).createShader(
-          Rect.fromCircle(center: const Offset(-0.28, -0.45), radius: 0.95),
-        ),
-    );
-    canvas.drawCircle(
-      const Offset(0.35, 0.48),
-      0.85,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            Colors.white.withValues(alpha: 0.08),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-        ).createShader(
-          Rect.fromCircle(center: const Offset(0.35, 0.48), radius: 0.85),
-        ),
-    );
-
-    final eyeColor = color.computeLuminance() > 0.18
-        ? const Color(0xFF000000)
-        : const Color(0xFFFFFFFF);
-    final eyePaint = Paint()..color = eyeColor;
-    final capsule = _capsule(0.20, 0.48);
+    final eyePaint = Paint()..color = Colors.white;
+    // Mockup proportions: eye width 37.72 / rx 143.5, height 96.76 / 164,
+    // centers 45.1 left/right of center, 24.6 above it.
+    final capsule = _capsule(0.263, 0.566);
     final blinkScale = (1 - blink * 0.94).clamp(0.04, 1.0);
     final gx = gaze.dx.clamp(-1.0, 1.0);
     final gy = gaze.dy.clamp(-1.0, 1.0);
@@ -339,7 +304,7 @@ class BlobPainter extends CustomPainter {
           double lidAngle,
         })>[
           (
-            x: -0.25,
+            x: -0.34,
             rotate: feeling.leftRotate,
             sx: feeling.leftScaleX,
             sy: feeling.leftScaleY,
@@ -347,7 +312,7 @@ class BlobPainter extends CustomPainter {
             lidAngle: feeling.lidAngle,
           ),
           (
-            x: 0.25,
+            x: 0.34,
             rotate: feeling.rightRotate,
             sx: feeling.rightScaleX,
             sy: feeling.rightScaleY,
@@ -369,7 +334,7 @@ class BlobPainter extends CustomPainter {
       canvas.save();
       canvas.translate(
         px * 0.92,
-        -0.04 + py * 0.85 + feeling.eyeLift + eye.lift,
+        -0.14 + py * 0.85 + feeling.eyeLift + eye.lift,
       );
       canvas.rotate(eye.rotate - (theta - eye.x) * 0.10);
       canvas.scale(
@@ -378,9 +343,9 @@ class BlobPainter extends CustomPainter {
       );
 
       if (feeling.topLid > 0.01 || feeling.bottomLid > 0.01) {
-        final topY = -0.26 + feeling.topLid.clamp(0.0, 0.85) * 0.48;
-        final botY = 0.26 - feeling.bottomLid.clamp(0.0, 0.85) * 0.48;
-        final slope = math.tan(eye.lidAngle) * 0.20;
+        final topY = -0.30 + feeling.topLid.clamp(0.0, 0.85) * 0.56;
+        final botY = 0.30 - feeling.bottomLid.clamp(0.0, 0.85) * 0.56;
+        final slope = math.tan(eye.lidAngle) * 0.22;
         final lidClip = Path()
           ..moveTo(-0.20, topY - slope)
           ..lineTo(0.20, topY + slope)
@@ -392,14 +357,14 @@ class BlobPainter extends CustomPainter {
 
       if (feeling.eyeArc > 0.01) {
         final happyArc = Path()
-          ..moveTo(-0.105, 0.04)
-          ..quadraticBezierTo(0, -0.20, 0.105, 0.04);
+          ..moveTo(-0.14, 0.05)
+          ..quadraticBezierTo(0, -0.27, 0.14, 0.05);
         final arcPaint = Paint()
-          ..color = eyeColor.withValues(
+          ..color = Colors.white.withValues(
             alpha: feeling.eyeArc >= 0.85 ? 1.0 : feeling.eyeArc,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.105
+          ..strokeWidth = 0.13
           ..strokeCap = StrokeCap.round
           ..isAntiAlias = true;
         canvas.drawPath(happyArc, arcPaint);
@@ -407,7 +372,7 @@ class BlobPainter extends CustomPainter {
           canvas.drawPath(
             capsule,
             Paint()
-              ..color = eyeColor.withValues(alpha: 1 - feeling.eyeArc)
+              ..color = Colors.white.withValues(alpha: 1 - feeling.eyeArc)
               ..isAntiAlias = true,
           );
         }
@@ -416,8 +381,6 @@ class BlobPainter extends CustomPainter {
       }
       canvas.restore();
     }
-    canvas.restore();
-
     canvas.restore();
   }
 

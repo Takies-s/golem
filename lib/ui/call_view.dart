@@ -90,7 +90,11 @@ class _CallViewState extends ConsumerState<CallView>
                           onPointerDown: (_) => lab.holdStart(),
                           onPointerUp: (_) => lab.holdEnd(),
                           onPointerCancel: (_) => lab.holdEnd(),
-                          child: _Orb(lab: lab, pulse: _pulse, motion: motion),
+                          child: _Orb(
+                            lab: lab,
+                            pulse: _pulse,
+                            motion: motion,
+                          ),
                         ),
                         const SizedBox(height: 26),
                         Text(
@@ -237,47 +241,75 @@ class _CallViewState extends ConsumerState<CallView>
   }
 }
 
-class _Orb extends StatelessWidget {
-  const _Orb({required this.lab, required this.pulse, required this.motion});
+class _Orb extends StatefulWidget {
+  const _Orb({
+    required this.lab,
+    required this.pulse,
+    required this.motion,
+  });
 
   final LabController lab;
-  final Animation<double> pulse;
+  final AnimationController pulse;
   final bool motion;
+
+  @override
+  State<_Orb> createState() => _OrbState();
+}
+
+class _OrbState extends State<_Orb> {
+  // Crossfades the ring in and out instead of snapping when a call starts
+  // or ends; settled states stop the pulse ticker to save battery.
+  double _activeT = 0;
+  double _smoothLevel = 0;
 
   @override
   Widget build(BuildContext context) {
     final palette = LabPalette.of(context);
-    final active = lab.callActive && lab.state != LabState.idle;
+    final active = widget.lab.callActive && widget.lab.state != LabState.idle;
+    final target = active && widget.motion ? 1.0 : 0.0;
 
     return SizedBox(
       width: 250,
       height: 250,
       child: AnimatedBuilder(
-        animation: pulse,
+        animation: widget.pulse,
         builder: (context, _) {
-          final wave = math.sin(pulse.value * 2 * math.pi);
-          final scale = active && motion
-              ? 1.0 + wave * 0.03 + lab.level * 0.06
-              : 1.0;
+          _activeT += (target - _activeT) * 0.10;
+          if ((target - _activeT).abs() < 0.002) _activeT = target;
+          _smoothLevel +=
+              (widget.lab.level.clamp(0.0, 1.0) - _smoothLevel) * 0.25;
+
+          final settled = _activeT == 0;
+          if (settled && widget.pulse.isAnimating) {
+            widget.pulse.stop();
+          } else if (!settled && !widget.pulse.isAnimating) {
+            widget.pulse.repeat();
+          }
+
+          final wave = math.sin(widget.pulse.value * 2 * math.pi);
+          final scale =
+              1.0 + (wave * 0.03 + _smoothLevel * 0.06) * _activeT;
           return Transform.scale(
             scale: scale,
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: palette.accent.withValues(alpha: active ? 0.32 : 0.10),
+                  color: palette.accent.withValues(
+                    alpha: 0.10 + 0.22 * _activeT,
+                  ),
                   width: 1.5,
                 ),
               ),
               child: Center(
                 child: BlobView(
-                  feeling: lab.feeling,
+                  feeling: widget.lab.feeling,
                   size: 186,
-                  animate: motion,
+                  animate: widget.motion,
                   color: palette.blob,
-                  holding: lab.holding,
-                  speaking: lab.speaking,
-                  level: lab.level,
+                  holding: widget.lab.holding,
+                  speaking: widget.lab.speaking,
+                  level: widget.lab.level,
                 ),
               ),
             ),
