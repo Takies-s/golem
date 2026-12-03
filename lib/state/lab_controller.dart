@@ -32,6 +32,8 @@ class LabController extends ChangeNotifier {
   bool _asrReady = false;
   bool _muted = false;
   bool _holding = false;
+  bool _startingMic = false;
+  bool _disposed = false;
   double _level = 0;
   String _heard = '';
   String _reply = '';
@@ -62,6 +64,10 @@ class LabController extends ChangeNotifier {
   List<({String text, bool isUser})> get history =>
       List<({String text, bool isUser})>.unmodifiable(_history);
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> bootstrap() async {
     try {
       await engine.start();
@@ -70,26 +76,34 @@ class LabController extends ChangeNotifier {
     } catch (error) {
       _error = '$error';
       _phase = LabPhase.failed;
-      notifyListeners();
+      _notify();
     }
     _idleTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!_callActive || _state != LabState.idle) return;
       if (DateTime.now().difference(_lastActivity) >
           const Duration(seconds: 60)) {
         _setFeeling(BlobFeeling.tired);
+        _notify();
       }
     });
-    _levelTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (_state != LabState.listening) {
+    _levelTimer = Timer.periodic(const Duration(milliseconds: 90), (_) {
+      if (_state != LabState.listening && _state != LabState.speaking) {
         if (_level != 0) {
           _level = 0;
-          notifyListeners();
+          _notify();
         }
         return;
       }
       final t = DateTime.now().millisecondsSinceEpoch / 1000;
-      _level = 0.2 + 0.2 * math.sin(t * 5) + 0.1 * math.sin(t * 11);
-      notifyListeners();
+      if (_state == LabState.speaking) {
+        _level =
+            (0.32 + 0.28 * math.sin(t * 7.5) + 0.18 * math.cos(t * 13.0))
+                .clamp(0.0, 1.0);
+      } else {
+        _level = (0.22 + 0.18 * math.sin(t * 5.0) + 0.1 * math.sin(t * 11.0))
+            .clamp(0.0, 1.0);
+      }
+      _notify();
     });
   }
 
@@ -117,7 +131,7 @@ class LabController extends ChangeNotifier {
       _ => LabPhase.bootstrapping,
     };
     if (_error != null) _phase = LabPhase.failed;
-    notifyListeners();
+    _notify();
   }
 
   Future<void> _initVoice() async {
@@ -127,13 +141,15 @@ class LabController extends ChangeNotifier {
       await _tts.setVolume(1.0);
       await _tts.setPitch(1.0);
       _tts.setStartHandler(() {
+        if (_disposed) return;
         _state = LabState.speaking;
         _setFeeling(_chosenFeeling ?? BlobFeeling.speaking);
-        notifyListeners();
+        _notify();
       });
       _tts.setCompletionHandler(_finishSpeaking);
       _tts.setCancelHandler(_finishSpeaking);
       _tts.setErrorHandler((message) {
+        if (_disposed) return;
         _error = 'Voice: $message';
         _finishSpeaking();
       });
@@ -151,8 +167,9 @@ class LabController extends ChangeNotifier {
       );
       final session = await TranscribeSession.open(model);
       session.text.addListener(() {
+        if (_disposed) return;
         _heard = session.text.value.full;
-        notifyListeners();
+        _notify();
       });
       _session = session;
       _asrReady = true;
@@ -186,51 +203,69 @@ class LabController extends ChangeNotifier {
     }
     _state = LabState.idle;
     _setFeeling(BlobFeeling.calm);
-    notifyListeners();
+    _notify();
   }
 
-  /// Hold the blob to listen. The recognizer itself is on-device.
+  /// Hold the blob to listen. Supports interrupting while speaking.
   Future<void> holdStart() async {
     _holding = true;
+    _notify();
     if (!_callActive) await startCall();
-    if (!_holding || !_callActive) return;
+    if (!_holding || !_callActive || _disposed) return;
+    if (_state == LabState.speaking) {
+      await _tts.stop();
+      _state = LabState.idle;
+    }
     await startListening();
-    notifyListeners();
+    _notify();
   }
 
   Future<void> holdEnd() async {
     _holding = false;
+    _notify();
     await stopListening();
-    notifyListeners();
+    _notify();
   }
 
   Future<void> startListening() async {
-    if (!_holding || !_callActive || !_asrReady || _muted) return;
+    if (!_holding || !_callActive || !_asrReady || _muted || _startingMic) {
+      return;
+    }
     if (_state != LabState.idle || _session == null) return;
+    _startingMic = true;
     await _tts.stop();
     _heard = '';
     _noteActivity();
     _state = LabState.listening;
     _setFeeling(BlobFeeling.listening);
-    notifyListeners();
+    _notify();
     try {
       await _session!.start();
     } catch (error) {
       _error = 'Mic: $error';
       _state = LabState.idle;
       _setFeeling(BlobFeeling.confused);
-      notifyListeners();
+      _notify();
+      return;
+    } finally {
+      _startingMic = false;
+    }
+    // Finger may have lifted while the mic session was still opening.
+    if (!_holding && _state == LabState.listening) {
+      await stopListening();
     }
   }
 
   Future<void> stopListening() async {
-    if (_state != LabState.listening || _session == null) return;
+    if (_startingMic || _state != LabState.listening || _session == null) {
+      return;
+    }
     await _session!.stop();
     final words = _heard.trim();
     if (words.isEmpty) {
       _state = LabState.idle;
       _setFeeling(BlobFeeling.calm);
-      notifyListeners();
+      _notify();
       return;
     }
     await _respond(words);
@@ -240,7 +275,7 @@ class LabController extends ChangeNotifier {
     _noteActivity();
     _state = LabState.thinking;
     _setFeeling(BlobFeeling.thinking);
-    notifyListeners();
+    _notify();
     _history.add((text: words, isUser: true));
 
     try {
@@ -265,22 +300,23 @@ class LabController extends ChangeNotifier {
       if (!_callActive) {
         _state = LabState.idle;
         _setFeeling(_chosenFeeling ?? BlobFeeling.calm);
-        notifyListeners();
+        _notify();
         return;
       }
       _state = LabState.speaking;
       _setFeeling(_chosenFeeling ?? BlobFeeling.speaking);
-      notifyListeners();
+      _notify();
       await _tts.speak(reply);
     } catch (error) {
       _error = '$error';
       _state = LabState.idle;
       _setFeeling(BlobFeeling.confused);
-      notifyListeners();
+      _notify();
     }
   }
 
   void _finishSpeaking() {
+    if (_disposed) return;
     if (!_callActive && _state != LabState.speaking) return;
     _state = LabState.idle;
     _setFeeling(_chosenFeeling ?? BlobFeeling.happy);
@@ -288,10 +324,10 @@ class LabController extends ChangeNotifier {
     _previewTimer = Timer(const Duration(seconds: 2), () {
       if (_state == LabState.idle) {
         _setFeeling(BlobFeeling.calm);
-        notifyListeners();
+        _notify();
       }
     });
-    notifyListeners();
+    _notify();
   }
 
   void previewFeeling(BlobFeeling feeling) {
@@ -301,10 +337,10 @@ class LabController extends ChangeNotifier {
     _previewTimer = Timer(const Duration(milliseconds: 1400), () {
       if (_state == LabState.idle) {
         _setFeeling(BlobFeeling.calm);
-        notifyListeners();
+        _notify();
       }
     });
-    notifyListeners();
+    _notify();
   }
 
   Future<void> toggleMute() async {
@@ -314,24 +350,25 @@ class LabController extends ChangeNotifier {
       _state = LabState.idle;
       _setFeeling(BlobFeeling.calm);
     }
-    notifyListeners();
+    _notify();
   }
 
   Future<void> endCall() async {
     _callActive = false;
+    _holding = false;
     if (_state == LabState.listening) await _session?.stop();
     await _tts.stop();
     await engine.stopCurrent();
     _state = LabState.idle;
     _setFeeling(BlobFeeling.calm);
-    notifyListeners();
+    _notify();
   }
 
   void clearHistory() {
     _history.clear();
     _reply = '';
     _heard = '';
-    notifyListeners();
+    _notify();
   }
 
   void _noteActivity() {
@@ -347,6 +384,7 @@ class LabController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _idleTimer?.cancel();
     _previewTimer?.cancel();
     _levelTimer?.cancel();

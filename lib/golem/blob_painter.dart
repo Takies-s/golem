@@ -108,18 +108,18 @@ class BlobFace {
     BlobFeeling.annoyed => const BlobFace(
       leftScaleY: 0.55,
       rightScaleY: 0.55,
-      leftRotate: -0.08,
-      rightRotate: -0.08,
+      leftRotate: -0.16,
+      rightRotate: 0.16,
       tilt: -0.04,
       glow: 0.9,
     ),
     BlobFeeling.proud => const BlobFace(
-      eyeArc: 0.35,
-      eyeHeight: 0.9,
-      eyeLift: -0.03,
-      leftRotate: -0.1,
-      rightRotate: -0.1,
-      tilt: -0.05,
+      eyeHeight: 1.06,
+      eyeWidth: 1.06,
+      eyeLift: -0.05,
+      leftRotate: -0.06,
+      rightRotate: 0.06,
+      tilt: -0.04,
       glow: 1.35,
     ),
     BlobFeeling.tired => const BlobFace(
@@ -227,25 +227,25 @@ class BlobPainter extends CustomPainter {
     canvas.rotate(feeling.tilt);
     canvas.scale(unit, unit);
 
-    final glowAlpha = (0.16 * feeling.glow).clamp(0.0, 1.0);
+    final glowAlpha = (0.18 * feeling.glow).clamp(0.0, 1.0);
     canvas.drawCircle(
       Offset.zero,
-      1.25,
+      1.28,
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
             color.withValues(alpha: glowAlpha),
             color.withValues(alpha: 0.0),
           ],
-        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.25)),
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.28)),
     );
 
     final hsl = HSLColor.fromColor(color);
     final top = hsl
-        .withLightness((hsl.lightness + 0.12).clamp(0, 1))
+        .withLightness((hsl.lightness + 0.14).clamp(0, 1))
         .toColor();
     final bottom = hsl
-        .withHue((hsl.hue + 22) % 360)
+        .withHue((hsl.hue + 20) % 360)
         .withLightness((hsl.lightness - 0.1).clamp(0, 1))
         .toColor();
     final shader = LinearGradient(
@@ -256,6 +256,36 @@ class BlobPainter extends CustomPainter {
     ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.2));
     canvas.drawPath(_body, Paint()..shader = shader);
 
+    // Soft 3D spherical highlight & rim glow clipped inside the ball.
+    canvas.save();
+    canvas.clipPath(_body);
+    canvas.drawCircle(
+      const Offset(-0.34, -0.42),
+      0.78,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(
+          Rect.fromCircle(center: const Offset(-0.34, -0.42), radius: 0.78),
+        ),
+    );
+    canvas.drawCircle(
+      const Offset(0.38, 0.48),
+      0.85,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(
+          Rect.fromCircle(center: const Offset(0.38, 0.48), radius: 0.85),
+        ),
+    );
+
     final eyeColor = color.computeLuminance() > 0.18
         ? const Color(0xFF000000)
         : const Color(0xFFFFFFFF);
@@ -265,58 +295,68 @@ class BlobPainter extends CustomPainter {
     final gx = gaze.dx.clamp(-1.0, 1.0);
     final gy = gaze.dy.clamp(-1.0, 1.0);
 
-    // Eyes live on the surface of a sphere, not a flat disc. Turning the gaze
-    // moves them around the ball; foreshortening and the clip make them hug it.
-    canvas.save();
-    canvas.clipPath(_body);
-    for (final eye in <({double x, double rotate, double sx, double sy, double lift})>[
-      (
-        x: -0.22,
-        rotate: feeling.leftRotate,
-        sx: feeling.leftScaleX,
-        sy: feeling.leftScaleY,
-        lift: feeling.leftLift,
-      ),
-      (
-        x: 0.22,
-        rotate: feeling.rightRotate,
-        sx: feeling.rightScaleX,
-        sy: feeling.rightScaleY,
-        lift: feeling.rightLift,
-      ),
-    ]) {
-      final theta = eye.x + gx * 0.95;
-      final phi = gy * 0.85;
+    // Eyes live on the surface of a sphere. Horizontal foreshortening narrows
+    // the capsule as it wraps toward the limb while preserving vertical height.
+    for (final eye
+        in <({double x, double rotate, double sx, double sy, double lift})>[
+          (
+            x: -0.24,
+            rotate: feeling.leftRotate,
+            sx: feeling.leftScaleX,
+            sy: feeling.leftScaleY,
+            lift: feeling.leftLift,
+          ),
+          (
+            x: 0.24,
+            rotate: feeling.rightRotate,
+            sx: feeling.rightScaleX,
+            sy: feeling.rightScaleY,
+            lift: feeling.rightLift,
+          ),
+        ]) {
+      final theta = eye.x + gx * 0.85;
+      final phi = gy * 0.78;
+      final cosTheta = math.cos(theta);
       final cosPhi = math.cos(phi);
-      final z = math.cos(theta) * cosPhi;
-      if (z <= 0.04) continue;
-      final fore = z.clamp(0.26, 1.0);
+      final z = cosTheta * cosPhi;
+      if (z <= 0.05) continue;
+      final foreX = cosTheta.clamp(0.28, 1.0);
+      final foreY = (0.65 + 0.35 * cosPhi).clamp(0.55, 1.0);
       final px = math.sin(theta) * cosPhi;
       final py = math.sin(phi);
 
       canvas.save();
       canvas.translate(
         px * 0.94,
-        -0.02 + py * 0.92 + feeling.eyeLift + eye.lift,
+        -0.02 + py * 0.90 + feeling.eyeLift + eye.lift,
       );
-      canvas.rotate(eye.rotate - theta * 0.22);
+      canvas.rotate(eye.rotate - (theta - eye.x) * 0.12);
       canvas.scale(
-        feeling.eyeWidth * eye.sx * fore,
-        blinkScale * feeling.eyeHeight * eye.sy * fore,
+        feeling.eyeWidth * eye.sx * foreX,
+        blinkScale * feeling.eyeHeight * eye.sy * foreY,
       );
       if (feeling.eyeArc > 0.01) {
         final crescent = Path()
-          ..moveTo(-0.075, 0.02)
-          ..quadraticBezierTo(0, -0.23, 0.075, 0.02)
-          ..quadraticBezierTo(0, -0.08, -0.075, 0.02)
+          ..moveTo(-0.085, 0.02)
+          ..quadraticBezierTo(0, -0.25, 0.085, 0.02)
+          ..quadraticBezierTo(0, -0.09, -0.085, 0.02)
           ..close();
-        canvas.drawPath(crescent, eyePaint);
-        canvas.drawPath(
-          capsule,
-          Paint()
-            ..color = eyeColor.withValues(alpha: 1 - feeling.eyeArc)
-            ..isAntiAlias = true,
-        );
+        if (feeling.eyeArc >= 0.85) {
+          canvas.drawPath(crescent, eyePaint);
+        } else {
+          canvas.drawPath(
+            crescent,
+            Paint()
+              ..color = eyeColor.withValues(alpha: feeling.eyeArc)
+              ..isAntiAlias = true,
+          );
+          canvas.drawPath(
+            capsule,
+            Paint()
+              ..color = eyeColor.withValues(alpha: 1 - feeling.eyeArc)
+              ..isAntiAlias = true,
+          );
+        }
       } else {
         canvas.drawPath(capsule, eyePaint);
       }

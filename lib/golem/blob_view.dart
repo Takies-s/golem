@@ -12,12 +12,18 @@ class BlobView extends StatefulWidget {
     this.size = 180,
     this.animate = true,
     this.color = const Color(0xFF6D5EF8),
+    this.holding = false,
+    this.speaking = false,
+    this.level = 0.0,
   });
 
   final BlobFeeling feeling;
   final double size;
   final bool animate;
   final Color color;
+  final bool holding;
+  final bool speaking;
+  final double level;
 
   @override
   State<BlobView> createState() => _BlobViewState();
@@ -29,16 +35,28 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
   late final AnimationController _gazeController;
   late final CurvedAnimation _gazeCurve;
   late final AnimationController _face;
+  late final AnimationController _press;
   late final double _phase;
   late final math.Random _random;
   late BlobFace _faceFrom;
   late BlobFace _faceTo;
+  late Offset _moodGazeFrom;
+  late Offset _moodGazeTo;
   Timer? _blinkTimer;
   Timer? _doubleBlinkTimer;
   Timer? _wanderTimer;
   Offset _gazeFrom = Offset.zero;
   Offset _gazeTo = Offset.zero;
   Offset _gaze = Offset.zero;
+
+  static Offset _moodGazeFor(BlobFeeling feeling) => switch (feeling) {
+    BlobFeeling.listening => const Offset(0, -0.35),
+    BlobFeeling.thinking => const Offset(-0.35, -0.42),
+    BlobFeeling.curious => const Offset(0.32, 0.35),
+    BlobFeeling.surprised => const Offset(0, -0.48),
+    BlobFeeling.tired => const Offset(0, 0.45),
+    _ => Offset.zero,
+  };
 
   @override
   void initState() {
@@ -51,21 +69,31 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     );
     _blink = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 210),
+      duration: const Duration(milliseconds: 150),
     );
     _gazeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 640),
     );
-    _gazeCurve = CurvedAnimation(parent: _gazeController, curve: Curves.easeInOut);
+    _gazeCurve = CurvedAnimation(
+      parent: _gazeController,
+      curve: Curves.easeInOut,
+    );
     _gazeController.addListener(() {
       _gaze = _gazeValue;
     });
     _faceFrom = BlobFace.forFeeling(widget.feeling);
     _faceTo = _faceFrom;
+    _moodGazeFrom = _moodGazeFor(widget.feeling);
+    _moodGazeTo = _moodGazeFrom;
     _face = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
+    );
+    _press = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+      value: widget.holding ? 1.0 : 0.0,
     );
     if (widget.animate) {
       _float.repeat();
@@ -82,13 +110,30 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     Curves.easeInOut.transform(_face.value),
   );
 
+  Offset get _currentMoodGaze =>
+      Offset.lerp(
+        _moodGazeFrom,
+        _moodGazeTo,
+        Curves.easeInOut.transform(_face.value),
+      ) ??
+      Offset.zero;
+
   @override
   void didUpdateWidget(BlobView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.feeling != oldWidget.feeling) {
       _faceFrom = _currentFace;
       _faceTo = BlobFace.forFeeling(widget.feeling);
+      _moodGazeFrom = _currentMoodGaze;
+      _moodGazeTo = _moodGazeFor(widget.feeling);
       _face.forward(from: 0);
+    }
+    if (widget.holding != oldWidget.holding) {
+      if (widget.holding) {
+        _press.forward();
+      } else {
+        _press.reverse();
+      }
     }
     if (widget.animate == oldWidget.animate) return;
     if (widget.animate) {
@@ -120,15 +165,15 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
       () {
         if (!mounted || !widget.animate) return;
         _blink.forward(from: 0).whenComplete(() {
-          if (!mounted) return;
+          if (!mounted || !widget.animate) return;
           _blink.value = 0;
           // An uneven double blink reads as more alive than a perfect rhythm.
           if (_random.nextDouble() < 0.22) {
             _doubleBlinkTimer?.cancel();
-            _doubleBlinkTimer = Timer(const Duration(milliseconds: 140), () {
+            _doubleBlinkTimer = Timer(const Duration(milliseconds: 130), () {
               if (!mounted || !widget.animate) return;
               _blink.forward(from: 0).whenComplete(() {
-                if (!mounted) return;
+                if (!mounted || !widget.animate) return;
                 _blink.value = 0;
                 _scheduleBlink();
               });
@@ -152,8 +197,8 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
         _gazeTo = _random.nextDouble() < 0.2
             ? Offset.zero
             : Offset(
-                (_random.nextDouble() * 2 - 1) * 0.85,
-                (_random.nextDouble() * 2 - 1) * 0.7,
+                (_random.nextDouble() * 2 - 1) * 0.8,
+                (_random.nextDouble() * 2 - 1) * 0.65,
               );
         _gazeController.forward(from: 0);
         _scheduleWander();
@@ -170,6 +215,7 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
     _blink.dispose();
     _gazeController.dispose();
     _face.dispose();
+    _press.dispose();
     super.dispose();
   }
 
@@ -180,40 +226,52 @@ class _BlobViewState extends State<BlobView> with TickerProviderStateMixin {
 
     return RepaintBoundary(
       child: AnimatedBuilder(
-        animation: Listenable.merge(<Listenable>[_float, _blink, _gazeController, _face]),
+        animation: Listenable.merge(<Listenable>[
+          _float,
+          _blink,
+          _gazeController,
+          _face,
+          _press,
+        ]),
         builder: (context, _) {
-          final t = animate ? _float.value * math.pi * 2 + _phase : _phase;
-          final dx = animate ? math.sin(t * 0.6) * widget.size * 0.008 : 0.0;
+          // Integer harmonics of 2*pi ensure seamless looping with zero snap.
+          final t = animate ? _float.value * math.pi * 2 : 0.0;
+          final dx = animate
+              ? math.sin(t + _phase) * widget.size * 0.014
+              : 0.0;
           final dy = animate
-              ? math.sin(t) * widget.size * 0.014
+              ? math.sin(t * 2 + _phase) * widget.size * 0.022
               : 0.0;
           final blink = animate
               ? math.sin(math.pi * Curves.easeInOut.transform(_blink.value))
               : 0.0;
-          final moodGaze = switch (widget.feeling) {
-            BlobFeeling.listening => const Offset(0, -0.4),
-            BlobFeeling.thinking => const Offset(-0.35, -0.45),
-            BlobFeeling.curious => const Offset(0.35, 0.45),
-            BlobFeeling.surprised => const Offset(0, -0.55),
-            BlobFeeling.tired => const Offset(0, 0.5),
-            _ => Offset.zero,
-          };
-          final breathe = animate ? 1 + math.sin(t * 0.8) * 0.012 : 1.0;
+          final breathe = animate ? 1.0 + math.sin(t * 2) * 0.015 : 1.0;
+
+          final pressT = Curves.easeOut.transform(_press.value);
+          final speakBounce = animate && widget.speaking
+              ? widget.level.clamp(0.0, 1.0) * 0.045
+              : 0.0;
+          final blinkSquash = blink * 0.015;
+          final scaleX =
+              breathe * (1.0 + pressT * 0.04 - speakBounce * 0.45 + blinkSquash);
+          final scaleY =
+              breathe * (1.0 - pressT * 0.04 + speakBounce - blinkSquash);
 
           return Transform.scale(
-            scale: breathe,
+            scaleX: scaleX,
+            scaleY: scaleY,
             child: Transform.translate(
-            offset: Offset(dx, dy),
-            child: CustomPaint(
-              size: Size.square(widget.size),
-              painter: BlobPainter(
-                feeling: _currentFace,
-                gaze: _gaze + moodGaze,
-                blink: blink,
-                color: widget.color,
+              offset: Offset(dx, dy),
+              child: CustomPaint(
+                size: Size.square(widget.size),
+                painter: BlobPainter(
+                  feeling: _currentFace,
+                  gaze: _gaze + _currentMoodGaze,
+                  blink: blink,
+                  color: widget.color,
+                ),
               ),
             ),
-          ),
           );
         },
       ),
