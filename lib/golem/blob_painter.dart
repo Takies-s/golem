@@ -382,8 +382,6 @@ class BlobPainter extends CustomPainter {
       canvas.restore();
     }
     canvas.restore();
-
-    canvas.restore();
   }
 
   @override
