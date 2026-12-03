@@ -44,6 +44,9 @@ class LabController extends ChangeNotifier {
   Timer? _previewTimer;
   Timer? _levelTimer;
   DateTime _lastActivity = DateTime.now();
+  // Bumped whenever a turn is interrupted (barge-in, mute, hang up). Any
+  // in-flight generation or speech compares against it and backs off.
+  int _turnEpoch = 0;
   final List<({String text, bool isUser})> _history =
       <({String text, bool isUser})>[];
 
@@ -140,14 +143,19 @@ class LabController extends ChangeNotifier {
       await _tts.setSpeechRate(0.5);
       await _tts.setVolume(1.0);
       await _tts.setPitch(1.0);
+      // speak() resolves only when the utterance finishes, so queued
+      // sentences play back in order instead of overlapping.
+      await _tts.awaitSpeakCompletion(true);
       _tts.setStartHandler(() {
         if (_disposed) return;
         _state = LabState.speaking;
         _setFeeling(_chosenFeeling ?? BlobFeeling.speaking);
         _notify();
       });
-      _tts.setCompletionHandler(_finishSpeaking);
-      _tts.setCancelHandler(_finishSpeaking);
+      // Completion and cancel are owned by the speech queue; handlers only
+      // recover from plugin edge cases.
+      _tts.setCompletionHandler(() {});
+      _tts.setCancelHandler(() {});
       _tts.setErrorHandler((message) {
         if (_disposed) return;
         _error = 'Voice: $message';
@@ -206,14 +214,16 @@ class LabController extends ChangeNotifier {
     _notify();
   }
 
-  /// Hold the blob to listen. Supports interrupting while speaking.
+  /// Hold the blob to listen. Supports barge-in while thinking or speaking.
   Future<void> holdStart() async {
     _holding = true;
     _notify();
     if (!_callActive) await startCall();
     if (!_holding || !_callActive || _disposed) return;
-    if (_state == LabState.speaking) {
+    if (_state == LabState.speaking || _state == LabState.thinking) {
+      _turnEpoch += 1;
       await _tts.stop();
+      unawaited(engine.stopCurrent());
       _state = LabState.idle;
     }
     await startListening();
@@ -262,13 +272,81 @@ class LabController extends ChangeNotifier {
     }
     await _session!.stop();
     final words = _heard.trim();
-    if (words.isEmpty) {
+    if (words.isEmpty || _isSilenceNoise(words)) {
+      _heard = '';
       _state = LabState.idle;
       _setFeeling(BlobFeeling.calm);
       _notify();
       return;
     }
     await _respond(words);
+  }
+
+  /// Streaming ASR tends to emit a stock phrase when the mic closes on
+  /// near-silence. Those are noise, not the user trying to talk.
+  static const Set<String> _silenceNoise = <String>{
+    'you', 'thank', 'thanks', 'thank you', 'thank you very much',
+    'thanks for watching', 'thank you for watching', 'okay', 'ok',
+    'bye', 'bye bye', 'hello', 'hi', 'hey', 'uh', 'uhh', 'uhm', 'um',
+    'umm', 'hmm', 'hm', 'mm', 'mmm', 'uh huh', 'mm hmm',
+  };
+
+  static bool _isSilenceNoise(String text) {
+    final collapsed = text
+        .replaceAll(RegExp(r'[.,!?]+'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .toLowerCase();
+    return collapsed.isEmpty || _silenceNoise.contains(collapsed);
+  }
+
+  static final RegExp _sentenceBreak = RegExp(r'[.!?…](\s|$)');
+
+  static List<String> _splitForSpeech(String text) {
+    final chunks = <String>[];
+    var start = 0;
+    for (final match in _sentenceBreak.allMatches(text)) {
+      final piece = text.substring(start, match.start + 1).trim();
+      if (piece.isNotEmpty) chunks.add(piece);
+      start = match.end;
+    }
+    if (start < text.length) {
+      final tail = text.substring(start).trim();
+      if (tail.isNotEmpty) chunks.add(tail);
+    }
+    return chunks;
+  }
+
+  /// Speaks a fully-formed reply sentence by sentence.
+  Future<void> _speakText(String text, int turn) async {
+    for (final chunk in _splitForSpeech(text)) {
+      if (_disposed || turn != _turnEpoch || !_callActive) return;
+      try {
+        await _tts.speak(chunk);
+      } catch (error) {
+        _error = 'Voice: $error';
+        return;
+      }
+    }
+    if (!_disposed && turn == _turnEpoch) _finishSpeaking();
+  }
+
+  /// Speaks sentence chunks as they arrive and finishes the turn when the
+  /// queue drains. Abandoned silently if the turn was interrupted.
+  Future<void> _drainSpeech(Stream<String> chunks, int turn) async {
+    try {
+      await for (final chunk in chunks) {
+        if (_disposed || turn != _turnEpoch || !_callActive) return;
+        try {
+          await _tts.speak(chunk);
+        } catch (error) {
+          _error = 'Voice: $error';
+          return;
+        }
+      }
+    } finally {
+      if (!_disposed && turn == _turnEpoch) _finishSpeaking();
+    }
   }
 
   Future<void> _respond(String words) async {
@@ -278,25 +356,79 @@ class LabController extends ChangeNotifier {
     _notify();
     _history.add((text: words, isUser: true));
 
+    final turn = ++_turnEpoch;
     try {
       final chat = await engine.startCallChat(systemPrompt);
-      var streamed = await engine.stream(chat, words, (_) {});
-      _chosenFeeling = parseFeeling(streamed);
-      var reply = sanitizeReply(stripFeelingTag(streamed));
-      if (reply.isEmpty && stripFeelingTag(streamed).isNotEmpty) {
-        reply = stripFeelingTag(streamed);
+      if (turn != _turnEpoch || _disposed) return;
+
+      // Speak sentences while the model is still writing so the reply
+      // starts as soon as the first line is ready.
+      final speech = StreamController<String>();
+      final speaker = _drainSpeech(speech.stream, turn);
+      var streamed = '';
+      var spokenUpTo = 0;
+      var replySoFar = '';
+      var spokenAny = false;
+
+      void speakReadySentences() {
+        while (true) {
+          final match = _sentenceBreak.firstMatch(
+            streamed.substring(spokenUpTo),
+          );
+          if (match == null) break;
+          final end = spokenUpTo + match.start + 1;
+          final raw = streamed.substring(spokenUpTo, end);
+          spokenUpTo = end;
+          final line = sanitizeReply(stripFeelingTag(raw));
+          if (line.isEmpty) continue;
+          spokenAny = true;
+          replySoFar = replySoFar.isEmpty ? line : '$replySoFar $line';
+          _reply = replySoFar;
+          _notify();
+          speech.add(line);
+        }
+        final feeling = parseFeeling(streamed);
+        if (feeling != null) _chosenFeeling = feeling;
       }
-      if (reply.isEmpty) {
-        final fresh = await engine.resetCallChat(systemPrompt);
-        streamed = await engine.stream(fresh, words, (_) {});
-        _chosenFeeling = parseFeeling(streamed);
-        reply = sanitizeReply(stripFeelingTag(streamed));
+
+      await engine.stream(chat, words, (token) {
+        streamed += token;
+        speakReadySentences();
+      });
+      final tail = sanitizeReply(
+        stripFeelingTag(streamed.substring(spokenUpTo)),
+      );
+      if (tail.isNotEmpty) {
+        spokenAny = true;
+        replySoFar = replySoFar.isEmpty ? tail : '$replySoFar $tail';
+        _reply = replySoFar;
+        _notify();
+        speech.add(tail);
       }
+      final feeling = parseFeeling(streamed);
+      if (feeling != null) _chosenFeeling = feeling;
       _lastRaw = streamed.trim();
+      await speech.close();
+      await speaker;
+      if (turn != _turnEpoch || _disposed) return;
+
+      if (spokenAny) {
+        _history.add((text: replySoFar, isUser: false));
+        return;
+      }
+
+      // Nothing survived cleaning: the model only echoed its instructions.
+      // One fresh retry, spoken the plain way.
+      final fresh = await engine.resetCallChat(systemPrompt);
+      if (turn != _turnEpoch || _disposed) return;
+      final retry = await engine.stream(fresh, words, (_) {});
+      if (turn != _turnEpoch || _disposed) return;
+      _chosenFeeling = parseFeeling(retry);
+      var reply = sanitizeReply(stripFeelingTag(retry));
       if (reply.isEmpty) reply = 'I did not catch that.';
+      _lastRaw = retry.trim();
       _reply = reply;
       _history.add((text: reply, isUser: false));
-
       if (!_callActive) {
         _state = LabState.idle;
         _setFeeling(_chosenFeeling ?? BlobFeeling.calm);
@@ -306,8 +438,9 @@ class LabController extends ChangeNotifier {
       _state = LabState.speaking;
       _setFeeling(_chosenFeeling ?? BlobFeeling.speaking);
       _notify();
-      await _tts.speak(reply);
+      await _speakText(reply, turn);
     } catch (error) {
+      if (_disposed || turn != _turnEpoch) return;
       _error = '$error';
       _state = LabState.idle;
       _setFeeling(BlobFeeling.confused);
@@ -350,12 +483,19 @@ class LabController extends ChangeNotifier {
       _state = LabState.idle;
       _setFeeling(BlobFeeling.calm);
     }
+    if (_muted && _state == LabState.speaking) {
+      _turnEpoch += 1;
+      await _tts.stop();
+      _state = LabState.idle;
+      _setFeeling(BlobFeeling.calm);
+    }
     _notify();
   }
 
   Future<void> endCall() async {
     _callActive = false;
     _holding = false;
+    _turnEpoch += 1;
     if (_state == LabState.listening) await _session?.stop();
     await _tts.stop();
     await engine.stopCurrent();
